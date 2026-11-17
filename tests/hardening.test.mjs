@@ -8,7 +8,10 @@ import test from 'node:test';
 
 import { resolveAgyArtifacts } from '../src/artifacts.mjs';
 import { describeGenerateDryRun, ensureAgyModelAvailable, resetAgyModelsCache } from '../src/client.mjs';
+import { EVENT_STATES } from '../src/events.mjs';
 import { describeModel, describeProviderEffort, effortRejection } from '../src/model-capabilities.mjs';
+import { classifyProviderExit } from '../src/process-runner.mjs';
+import { opencodeProvider } from '../src/providers/opencode.mjs';
 import { withV2Db } from './fixtures/opencode-v2-db.mjs';
 
 const bin = fileURLToPath(new URL('../bin/webmcp-ai.mjs', import.meta.url));
@@ -493,4 +496,38 @@ test('ensureAgyModelAvailable validates model availability against agy models', 
     },
     (err) => err.code === 'MODEL_UNAVAILABLE' && err.message.includes('currently unavailable'),
   );
+});
+
+test('opencode free DeepSeek/GLM model capabilities, NDJSON parseOutput, and stderr preservation', () => {
+  const ds = describeModel('opencode', 'opencode/deepseek-v4.1-flash-free');
+  assert.equal(ds.known, true);
+  assert.equal(ds.supportsEffort, true);
+  assert.deepEqual(ds.effortValues, ['low', 'medium', 'high']);
+  assert.equal(effortRejection({ providerId: 'opencode', modelId: 'opencode/deepseek-v4.1-flash-free', effort: 'high' }), null);
+
+  const glmFree = describeModel('opencode', 'opencode/glm-5.3-flash-free');
+  assert.equal(glmFree.known, true);
+  assert.equal(glmFree.supportsEffort, false);
+  assert.deepEqual(effortRejection({ providerId: 'opencode', modelId: 'opencode/glm-5.3-flash-free', effort: 'high' }).allowedEfforts, []);
+
+  const r9Ds = describeModel('opencode', '9router/deepseek-v4.1-flash');
+  assert.equal(r9Ds.known, true);
+  assert.equal(r9Ds.supportsEffort, false);
+
+  // parseOutput must return empty string (not raw JSONL) when NDJSON has no text part
+  const emptyNdjson = [
+    JSON.stringify({ type: 'step_start', sessionID: 'ses_123', part: { type: 'step-start' } }),
+    JSON.stringify({ type: 'step_finish', sessionID: 'ses_123', part: { type: 'step-finish', reason: 'stop' } }),
+  ].join('\n');
+  const parsedEmpty = opencodeProvider.parseOutput({ stdout: emptyNdjson });
+  assert.equal(parsedEmpty.sessionId, 'ses_123');
+  assert.equal(parsedEmpty.text, '');
+
+  // classifyProviderExit preserves stderr even when stdout > 20 KiB
+  const noisyStdout = Buffer.alloc(24 * 1024, 'x');
+  const stderr = Buffer.from('Error: database is locked (SQLITE_BUSY)\n');
+  const err = classifyProviderExit({ stdout: [noisyStdout], stderr: [stderr], exitCode: 1, exitSignal: null });
+  assert.equal(err.code, 'PROVIDER_DB_LOCKED');
+
+  assert.equal(EVENT_STATES.has('planning'), true);
 });

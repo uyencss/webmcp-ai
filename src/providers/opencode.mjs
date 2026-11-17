@@ -572,6 +572,7 @@ export const opencodeProvider = {
   parseOutput({ stdout }) {
     let sessionId = null;
     let text = '';
+    let sawEvent = false;
     for (const line of stdout.split(/\r?\n/)) {
       const trimmed = line.trim();
       if (!trimmed) continue;
@@ -581,12 +582,15 @@ export const opencodeProvider = {
       } catch {
         continue;
       }
-      if (event.sessionID) sessionId = String(event.sessionID);
-      if (event.type === 'text' && typeof event.part?.text === 'string') {
+      if (event && typeof event === 'object' && typeof event.type === 'string' && event.sessionID) {
+        sawEvent = true;
+      }
+      if (event?.sessionID) sessionId = String(event.sessionID);
+      if (event?.type === 'text' && typeof event.part?.text === 'string') {
         text += event.part.text;
       }
     }
-    if (!text) text = stdout.trim();
+    if (!text && !sawEvent) text = stdout.trim();
     return { text: text.trim(), structured: null, sessionId };
   },
   modelsInvocation: { args: ['models'], stdin: null },

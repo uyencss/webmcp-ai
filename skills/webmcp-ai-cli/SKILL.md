@@ -291,8 +291,8 @@ Bảng tra cứu cú pháp gọi 1-shot headless và quy tắc trích xuất cho
 |---|---|---|---|---|---|
 | **Codex** | `gpt-6.1-sol`<br>`gpt-5.6-luna` | `codex exec --model <m> --sandbox read-only --ephemeral --skip-git-repo-check -c model_reasoning_effort=high -c approval_policy=never --output-last-message <f.md> - < <prompt>` | Stdin + `-` | File `<f.md>` (văn bản sạch) | **BẮT BUỘC** `--skip-git-repo-check` trên Codex 0.155.0+. Thiếu `-` ở cuối sẽ bị treo prompt. |
 | **Claude** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude -p --model <m> --effort high --output-format json --restricted < <prompt> > out.json` | Stdin `< prompt` | JSON `.result` | **BẮT BUỘC** `-p` để tránh interactive TUI. `--restricted` tắt tools can thiệp shell/code. |
-| **OpenCode** | `opencode-go/deepseek-v4.1-flash`<br>`opencode-go/muse-spark-1.3-contributor` | `opencode run --standalone --format json --agent plan --model <m> < <prompt> > out.json` | Stdin `< prompt` hoặc đối số chuỗi | Stdout text hoặc JSON | **KHÔNG** ép biến `OPENCODE_DB` sang file DB rỗng/chưa sync vì sẽ mất quyền subscription Go models. |
-| **AGY** | `gemini-3.8-flash-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-medium` | `node "$AI_CLI" generate --provider agy --model <m> [--effort high] --prompt "..." --json` | `--prompt` hoặc stdin | JSON `response.text` | Claude Sonnet/Opus 5.5 hỗ trợ `--effort` (hoặc chọn sẵn qua suffix `-low`, `-medium`, `-high`). **LƯU Ý**: 2 model Claude 5.5 là dynamic, backend có thể tắt/hết quota tùy thời điểm nên wrapper tự động kiểm tra availability qua `agy models` trước khi dispatch. |
+| **OpenCode** | `opencode/deepseek-v4.1-flash-free`<br>`opencode/glm-5.3-flash-free`<br>`opencode/muse-spark-1.3` | `opencode run --standalone --format json --agent plan --model <m> < <prompt> > out.json` | Stdin `< prompt` hoặc đối số chuỗi | Stdout text hoặc JSON | Dùng `--agent-mode plan` / `review` với model `opencode/*-free` (không dùng `--tool-policy compose-only` vì `opencode.ai/zen` từ chối payload rỗng tools). Dùng `9router/deepseek-v4.1-flash` hoặc `9router/glm-5.3-flash` nếu cần `compose-only`. |
+| **AGY** | `gemini-3.8-flash-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-high` | `node "$AI_CLI" generate --provider agy --model <m> [--effort high] --prompt "..." --json` | `--prompt` hoặc stdin | JSON `response.text` | Chỉ model Gemini nhận `--effort`; Claude 5.5 chọn mức suy luận qua suffix (`claude-opus-5-5-high`, `claude-sonnet-5-5-medium`) và không kèm `--effort` qua Bridge. |
 | **WebMCP AI** | Mọi model trên | `node "$AI_CLI" generate --provider <p> --model <m> --prompt-file <f> --json` | `--prompt-file` | JSON `response.text` | Wrapper thống nhất tự động cô lập workspace, chuẩn hóa `error.code` (không sync credentials — installer không login/copy auth). |
 
 ### 2. Mẫu Lệnh Headless 1-Shot Chi Tiết
@@ -326,20 +326,25 @@ claude -p \
 
 #### C. OpenCode CLI v2 (Native)
 ```bash
-# Model: opencode-go/deepseek-v4.1-flash hoặc opencode-go/muse-spark-1.3-contributor
+# Free Zen models: opencode/deepseek-v4.1-flash-free (nhận #high), opencode/glm-5.3-flash-free (không #effort), opencode/muse-spark-1.3
+# 9Router DO fallback: 9router/deepseek-v4.1-flash, 9router/glm-5.3-flash
 # Cách 1 (chuỗi prompt):
-opencode run --standalone --model opencode-go/deepseek-v4.1-flash "Nội dung prompt"
+opencode run --standalone --model opencode/deepseek-v4.1-flash-free#high "Nội dung prompt"
 
 # Cách 2 (nhận prompt từ file):
-opencode run --standalone --format json --agent plan --model opencode-go/deepseek-v4.1-flash \
+opencode run --standalone --format json --agent plan --model opencode/glm-5.3-flash-free \
   < "/path/to/prompt.txt" > "/path/to/out.json" 2> "/path/to/stderr.log"
 ```
-- Tránh ghi đè `OPENCODE_DB` thủ công; OpenCode v2 quản lý subscription qua bảng `credential` trong `opencode.db`.
+- Tránh ghi đè `OPENCODE_DB` thủ công; OpenCode v2 quản lý credential trong `opencode.db`. Lưu ý các model `opencode/*-free` yêu cầu tối thiểu tool read-only (`--agent-mode plan` / `review`); tránh `--tool-policy compose-only` (trả `provider.free-limit`).
 
 #### D. WebMCP AI CLI Wrapper (Thống Nhất Đa Provider)
 ```bash
-# DeepSeek v4.1 Flash:
-node "$AI_CLI" generate --provider opencode --model opencode-go/deepseek-v4.1-flash --prompt-file "/path/prompt.txt" --workspace "$PWD" --agent-mode plan --json
+# DeepSeek v4.1 Flash Free & GLM 5.3 Flash Free (bắt buộc --agent-mode plan hoặc review):
+node "$AI_CLI" generate --provider opencode --model opencode/deepseek-v4.1-flash-free --effort high --prompt-file "/path/prompt.txt" --workspace "$PWD" --agent-mode plan --json
+node "$AI_CLI" generate --provider opencode --model opencode/glm-5.3-flash-free --prompt-file "/path/prompt.txt" --workspace "$PWD" --agent-mode plan --json
+
+# 9Router DeepSeek v4.1 Flash / GLM 5.3 Flash (hỗ trợ cả compose-only):
+node "$AI_CLI" generate --provider opencode --model 9router/deepseek-v4.1-flash --prompt-file "/path/prompt.txt" --tool-policy compose-only --json
 
 # Codex gpt-6.1-sol:
 node "$AI_CLI" generate --provider codex --model gpt-6.1-sol --effort high --prompt-file "/path/prompt.txt" --json
@@ -347,9 +352,9 @@ node "$AI_CLI" generate --provider codex --model gpt-6.1-sol --effort high --pro
 # Gemini 3.8 Flash (AGY):
 node "$AI_CLI" generate --provider agy --model gemini-3.8-flash-high --effort high --prompt-file "/path/prompt.txt" --json
 
-# Claude Sonnet 5.5 / Opus 5.5 qua AGY (tự động validate availability trước khi dispatch):
+# Claude Sonnet 5.5 / Opus 5.5 qua AGY (dùng suffix mức suy luận, không kèm --effort qua Bridge):
 node "$AI_CLI" generate --provider agy --model claude-sonnet-5-5-medium --prompt-file "/path/prompt.txt" --json
-node "$AI_CLI" generate --provider agy --model claude-opus-5-5 --effort high --prompt-file "/path/prompt.txt" --json
+node "$AI_CLI" generate --provider agy --model claude-opus-5-5-high --prompt-file "/path/prompt.txt" --json
 ```
 
 ### 3. Preflight & Fallback Rules Cho Agent

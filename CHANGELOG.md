@@ -4,6 +4,11 @@ All notable changes to `@gyga-browser/webmcp-ai` are documented here.
 
 ## Unreleased
 
+- OpenCode Zen free model (`deepseek-v4.1-flash-free`, `glm-5.3-flash-free`) & 9Router v4.1 hardening (`2026-11-17`):
+  - **Model capabilities (`src/model-capabilities.mjs`)**: registered `opencode:opencode/deepseek-v4.1-flash-free`, `opencode:opencode/deepseek-v4.1-flash`, `opencode:opencode/glm-5.3-flash-free`, `opencode:opencode/glm-5.3-flash`, `opencode:opencode/muse-spark-1.3`, `opencode:opencode/space-bunny-free`, and `opencode:9router/deepseek-v4.1-flash` (`--effort` supported on DeepSeek v4.1 / Muse 1.3; omitted on GLM 5.3 / Space Bunny / 9Router DO).
+  - **OpenCode adapter & diagnostics (`src/providers/opencode.mjs`, `src/process-runner.mjs`, `src/events.mjs`)**: stopped `parseOutput` from leaking raw NDJSON (`step_start`/`step_finish`) when an OpenCode run exits without a `text` part, split the 16 KiB exit diagnostic window between `stderr` and `stdout` so noisy stdout never truncates stderr error causes, and added `'planning'` to `EVENT_STATES`.
+  - **Skill alignment (`skills/webmcp-ai-cli/SKILL.md`)**: replaced expired `opencode-go/*` examples with `opencode/*-free` and `9router/*`, and documented that OpenCode Zen free models require read-only tools (`--agent-mode plan` or `review`) rather than `--tool-policy compose-only`.
+
 - AGY Claude Opus 5.5 and Sonnet 5.5 model support and dynamic availability validation:
   - **Model overrides & effort requirements (`src/model-capabilities.mjs`)**: added entries for `agy:claude-opus-5-5[-low|-medium|-high]` and `agy:claude-sonnet-5-5[-low|-medium|-high]`. Base aliases (`claude-opus-5-5`, `claude-sonnet-5-5`) enforce `requiresEffort: true` (`low`, `medium`, `high`) matching native AGY requirements; suffixed variants support effort levels `['low', 'medium', 'high', 'max']`.
   - **Dynamic model availability checking (`src/client.mjs`)**: because Claude 5.5 models on Google Antigravity backend are dynamic and quota/region-dependent, added `ensureAgyModelAvailable` with 60s caching. Before spawning AGY with a dynamic model, `generate` automatically validates against `agy models`. Unavailable models fail fast with typed `MODEL_UNAVAILABLE` before spawning.

@@ -6,11 +6,13 @@ const DEFAULT_MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
 const CLASSIFICATION_SAMPLE_BYTES = 16 * 1024;
 
 function boundedDiagnostics(stdout, stderr) {
-  const outBufs = Array.isArray(stdout) ? stdout : [Buffer.isBuffer(stdout) ? stdout : Buffer.from(String(stdout ?? ''))];
-  const errBufs = Array.isArray(stderr) ? stderr : [Buffer.isBuffer(stderr) ? stderr : Buffer.from(String(stderr ?? ''))];
-  return Buffer.concat([...errBufs, ...outBufs])
-    .toString('utf8')
-    .slice(-CLASSIFICATION_SAMPLE_BYTES);
+  const toBuf = (val) => Buffer.concat((Array.isArray(val) ? val : [val]).map((c) => (Buffer.isBuffer(c) ? c : Buffer.from(String(c ?? '')))));
+  const outBuf = toBuf(stdout);
+  const errBuf = toBuf(stderr);
+  const half = Math.floor(CLASSIFICATION_SAMPLE_BYTES / 2);
+  const errTail = errBuf.length > half ? errBuf.subarray(errBuf.length - half) : errBuf;
+  const outTail = outBuf.length > half ? outBuf.subarray(outBuf.length - half) : outBuf;
+  return [errTail.toString('utf8'), outTail.toString('utf8')].filter(Boolean).join('\n');
 }
 
 function structuredProviderError(text) {

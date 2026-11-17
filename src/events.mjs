@@ -18,6 +18,7 @@ import { AiCliError } from './errors.mjs';
 
 export const EVENT_STATES = new Set([
   'queued',
+  'planning',
   'researching',
   'editing',
   'testing',

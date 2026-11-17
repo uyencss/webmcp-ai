@@ -107,6 +107,35 @@ const MODEL_OVERRIDES = Object.freeze({
     dynamicAvailability: true,
     note: 'AGY Claude Sonnet 5.5 (High). Dynamic model; check availability via agy models before dispatch',
   },
+  'opencode:opencode/deepseek-v4.1-flash-free': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high'],
+    defaultEffort: 'high',
+    note: 'OpenCode Zen Free DeepSeek V4.1 Flash (requires non-empty tools / plan or review mode)',
+  },
+  'opencode:opencode/deepseek-v4.1-flash': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high'],
+    defaultEffort: 'high',
+  },
+  'opencode:opencode/glm-5.3-flash-free': {
+    supportsEffort: false,
+    effortValues: [],
+    note: 'OpenCode Zen Free GLM 5.3 Flash (omit --effort; requires plan or review mode)',
+  },
+  'opencode:opencode/glm-5.3-flash': {
+    supportsEffort: false,
+    effortValues: [],
+  },
+  'opencode:opencode/muse-spark-1.3': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'xhigh'],
+    defaultEffort: 'xhigh',
+  },
+  'opencode:opencode/space-bunny-free': {
+    supportsEffort: false,
+    effortValues: [],
+  },
   'opencode:opencode-go/muse-spark-1.3-contributor': {
     supportsEffort: true,
     effortValues: ['low', 'medium', 'high', 'xhigh'],
@@ -121,6 +150,11 @@ const MODEL_OVERRIDES = Object.freeze({
     supportsEffort: true,
     effortValues: ['low', 'medium', 'high'],
     defaultEffort: 'high',
+  },
+  'opencode:9router/deepseek-v4.1-flash': {
+    supportsEffort: false,
+    effortValues: [],
+    note: '9Router DO DeepSeek V4.1 Flash (1M context)',
   },
   'opencode:9router/glm-5.3-flash': {
     supportsEffort: false,
