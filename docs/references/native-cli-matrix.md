@@ -13,7 +13,7 @@ Mục tiêu: Cung cấp lệnh headless 1-shot đã được kiểm chứng cho 
 | **Claude Code** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude` | `-p --output-format json --restricted` | `< prompt.txt` (stdin) | Thuộc tính `.result` trong stdout JSON | **BẮT BUỘC** `-p` để tránh mở UI TUI interactive. `--restricted` tắt tools can thiệp shell/code. |
 | **Claude Code (Remote M1)** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude` (remote) | Qua SSH worker: `WEBMCP_AI_CLAUDE_HOST=m1` | Stdin `< prompt.txt` (qua JSON payload) | Thuộc tính `.result` trong response JSON | **Fail-closed**: Không fallback về local; git fingerprint verification trước khi spawn; không chuyển giao credentials. |
 | **OpenCode (v2)** | `opencode-go/deepseek-v4.1-flash`<br>`opencode-go/muse-spark-1.3-contributor` | `opencode` | `run --standalone` | Đối số chuỗi hoặc stdin `< prompt.txt` | Text trực tiếp trên stdout hoặc parse NDJSON | **KHÔNG** ép biến `OPENCODE_DB` sang file DB rỗng/chưa sync vì sẽ mất quyền subscription Go models. |
-| **Antigravity** | `gemini-3.8-flash-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-medium` | `agy` (hoặc wrapper) | `--agent-mode plan` (khi qua wrapper) | `-p "..."` hoặc stdin | `response.text` (hoặc brain artifact .md) | Claude Sonnet/Opus 5.5 hỗ trợ `--effort` (hoặc suffix `-low|-medium|-high`). **Dynamic model**: cần check `agy models` trước khi dispatch (wrapper tự validate). |
+| **Antigravity** | `gemini-4-hydrogen-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-medium` | `agy` (hoặc wrapper) | `--agent-mode plan` (khi qua wrapper) | `-p "..."` hoặc stdin | `response.text` (hoặc brain artifact .md) | Model kèm suffix tier (`gemini-4-hydrogen-{low,medium,high,xhigh}`, `claude-*-5-5-*`) không truyền `--effort`. **Dynamic model**: cần check `agy models` trước khi dispatch (wrapper tự validate). |
 | **WebMCP AI** | Mọi model trên | `webmcp-ai` | `generate --json` | `--prompt "..."` hoặc `--prompt-file <path>` | Chuẩn JSON `{ ok: true, response: { text } }` | Wrapper thống nhất tự động cô lập workspace, chuẩn hóa mã lỗi `error.code`. |
 
 ---
@@ -123,11 +123,10 @@ Mục tiêu: Cung cấp lệnh headless 1-shot đã được kiểm chứng cho 
     --prompt-file "/path/to/prompt.txt" \
     --json > out.json
 
-  # 4. Gọi Gemini Flash qua AGY:
+  # 4. Gọi Gemini 4 Hydrogen qua AGY (model kèm suffix tier không truyền --effort):
   node "$AI_CLI" generate \
     --provider agy \
-    --model gemini-3.8-flash-high \
-    --effort high \
+    --model gemini-4-hydrogen-high \
     --prompt-file "/path/to/prompt.txt" \
     --json > out.json
 

@@ -44,6 +44,19 @@ export function describeProviderEffort(providerId) {
   return PROVIDER_EFFORT[provider] ?? null;
 }
 
+const GEMINI_4_TIER_OVERRIDES = Object.fromEntries(
+  ['hydrogen', 'argon', 'carbon', 'neon'].flatMap((family) =>
+    ['low', 'medium', 'high', 'xhigh'].map((tier) => [
+      `agy:gemini-4-${family}-${tier}`,
+      {
+        supportsEffort: false,
+        effortValues: [],
+        note: 'AGY rejects --effort when the model name already encodes the tier',
+      },
+    ]),
+  ),
+);
+
 const MODEL_OVERRIDES = Object.freeze({
   'agy:claude-opus-4-6-thinking': {
     supportsEffort: false,
@@ -51,7 +64,7 @@ const MODEL_OVERRIDES = Object.freeze({
     note: 'AGY rejects --effort for this thinking model; omit it',
   },
   'agy:claude-sonnet-4-6': { supportsEffort: false, effortValues: [] },
-  'agy:gemini-3.8-flash-high': { supportsEffort: true, effortValues: ['low', 'medium', 'high'] },
+  ...GEMINI_4_TIER_OVERRIDES,
   'claude:claude-opus-5-5': {
     supportsEffort: true,
     effortValues: ['low', 'medium', 'high', 'xhigh', 'max'],
@@ -165,12 +178,6 @@ const MODEL_OVERRIDES = Object.freeze({
     supportsEffort: false,
     effortValues: [],
     note: '9Router DO DeepSeek V4 Flash 0731 (1M context)',
-  },
-  'opencode:9router/gemini-3.8-flash-high': {
-    supportsEffort: true,
-    effortValues: ['low', 'medium', 'high'],
-    defaultEffort: 'high',
-    note: '9Router AG Gemini 3.8 Flash High (1M context)',
   },
   'opencode:9router/claude-opus-4-6-thinking': {
     supportsEffort: false,

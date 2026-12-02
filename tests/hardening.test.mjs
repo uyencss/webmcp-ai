@@ -49,8 +49,12 @@ test('describeModel surfaces provider limits and per-model effort support', () =
   assert.equal(opus.artifacts, 'brain-fallback');
   assert.deepEqual(opus.effortValues, []);
 
-  const gemini = describeModel('agy', 'gemini-3.8-flash-high');
-  assert.equal(gemini.supportsEffort, true);
+  for (const tier of ['low', 'medium', 'high', 'xhigh']) {
+    const gemini = describeModel('agy', `gemini-4-hydrogen-${tier}`);
+    assert.equal(gemini.known, true);
+    assert.equal(gemini.supportsEffort, false);
+    assert.deepEqual(gemini.effortValues, []);
+  }
 
   const historicalMuse = describeModel('opencode', 'opencode-go/muse-spark-1.3-contributor');
   assert.equal(historicalMuse.known, true);
@@ -80,7 +84,8 @@ test('describeModel surfaces provider limits and per-model effort support', () =
 test('effortRejection only fires for a known effort-refusing model', () => {
   assert.equal(effortRejection({ providerId: 'agy', modelId: 'claude-opus-4-6-thinking', effort: 'high' }).allowedEfforts.length, 0);
   assert.equal(effortRejection({ providerId: 'opencode', modelId: '9router/glm-5.3-flash', effort: 'high' }).allowedEfforts.length, 0);
-  assert.equal(effortRejection({ providerId: 'agy', modelId: 'gemini-3.8-flash-high', effort: 'high' }), null);
+  assert.equal(effortRejection({ providerId: 'agy', modelId: 'gemini-4-hydrogen-high', effort: 'high' }).allowedEfforts.length, 0);
+  assert.equal(effortRejection({ providerId: 'agy', modelId: 'gemini-4-hydrogen-high', effort: null }), null);
   assert.equal(effortRejection({ providerId: 'opencode', modelId: 'opencode-go/unknown', effort: 'xhigh' }), null);
   assert.equal(effortRejection({ providerId: 'agy', modelId: 'claude-opus-4-6-thinking', effort: null }), null);
 });
@@ -94,8 +99,14 @@ test('generate dry-run rejects a known unsupported --effort before spawn', () =>
       }),
       (error) => error.code === 'UNSUPPORTED_EFFORT',
     );
+    assert.throws(
+      () => describeGenerateDryRun({
+        provider: 'agy', prompt: 'x', model: 'gemini-4-hydrogen-high', effort: 'high', workspace, env: {},
+      }),
+      (error) => error.code === 'UNSUPPORTED_EFFORT',
+    );
     const ok = describeGenerateDryRun({
-      provider: 'agy', prompt: 'x', model: 'gemini-3.8-flash-high', effort: 'high', workspace, env: {},
+      provider: 'agy', prompt: 'x', model: 'gemini-4-hydrogen-high', workspace, env: {},
     });
     assert.equal(ok.dryRun, true);
   } finally {
@@ -458,7 +469,7 @@ test('ensureAgyModelAvailable validates model availability against agy models', 
   const fakeEnv = {
     ...process.env,
     AGY_BIN: fakeBin,
-    FAKE_MODELS: 'gemini-3.8-flash-high\nclaude-sonnet-5-5-medium\nclaude-opus-5-5-high',
+    FAKE_MODELS: 'gemini-4-hydrogen-high\nclaude-sonnet-5-5-medium\nclaude-opus-5-5-high',
   };
 
   // Direct available match
@@ -484,7 +495,7 @@ test('ensureAgyModelAvailable validates model availability against agy models', 
   const unavailableEnv = {
     ...process.env,
     AGY_BIN: fakeBin,
-    FAKE_MODELS: 'gemini-3.8-flash-high\ngemini-3.7-flash-high',
+    FAKE_MODELS: 'gemini-4-hydrogen-high\ngemini-3.7-flash-high',
   };
   await assert.rejects(
     async () => {

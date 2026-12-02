@@ -392,7 +392,6 @@ function createIsolatedOpencodeRuntime(request, baseConfig, profile = 'v2') {
         OPENCODE_CONFIG: openCodeConfig,
         OPENCODE_CONFIG_DIR: openCodeConfigDir,
         OPENCODE_DISABLE_PROJECT_CONFIG: '1',
-        OPENCODE_PURE: '1',
         OPENCODE_DISABLE_DEFAULT_PLUGINS: '1',
         OPENCODE_DISABLE_EXTERNAL_SKILLS: '1',
         OPENCODE_DISABLE_CLAUDE_CODE_SKILLS: '1',

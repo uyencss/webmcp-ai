@@ -198,7 +198,7 @@ test('OpenCode config contains scoped external_directory and never global /** or
   assert.ok(invocation.env.OPENCODE_CONFIG_DIR, 'private OPENCODE_CONFIG_DIR must be set');
   assert.ok(invocation.env.XDG_CONFIG_HOME, 'private XDG_CONFIG_HOME must be set');
   assert.equal(invocation.env.OPENCODE_DISABLE_PROJECT_CONFIG, '1');
-  assert.equal(invocation.env.OPENCODE_PURE, '1');
+  assert.equal(invocation.env.OPENCODE_PURE, undefined);
   assert.equal(invocation.env.OPENCODE_DISABLE_DEFAULT_PLUGINS, '1');
   assert.equal(invocation.env.OPENCODE_DISABLE_EXTERNAL_SKILLS, '1');
   assert.equal(invocation.env.OPENCODE_DISABLE_CLAUDE_CODE_SKILLS, '1');
