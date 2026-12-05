@@ -12,6 +12,12 @@ import {
 } from './opencode.mjs';
 
 export { assertOpencodeV2DbReady, inspectOpencodeDb, resolveOpencodeCliDb, normalizeClaudeModel };
+export {
+  FOCUSED_AGENT_PRESETS,
+  listFocusedAgentPresets,
+  renderFocusedAgentMarkdown,
+  ensureFocusedAgent,
+} from '../agy-focused-agent.mjs';
 
 const providers = [agyProvider, claudeProvider, codexProvider, opencodeProvider];
 const byId = new Map(providers.map((provider) => [provider.id, provider]));

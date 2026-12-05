@@ -125,4 +125,31 @@ test('tool-call validates input shape and scalar field types', async () => {
     }),
     (error) => error.code === 'INVALID_INPUT' && /allowedWriteRoots\[0\] must be a string/.test(error.message),
   );
+  await assert.rejects(
+    handleToolCall({
+      protocol: TOOL_PROTOCOL,
+      requestId: 'types-7',
+      tool: 'ai.review',
+      input: { provider: 'opencode', prompt: 'x', allowedWriteRoots: 'oops' },
+    }),
+    (error) => error.code === 'INVALID_INPUT' && /allowedWriteRoots must be an array/.test(error.message),
+  );
+  await assert.rejects(
+    handleToolCall({
+      protocol: TOOL_PROTOCOL,
+      requestId: 'types-8',
+      tool: 'ai.review',
+      input: { provider: 'opencode', prompt: 'x', allowedWriteRoots: ['/tmp'] },
+    }),
+    (error) => error.code === 'INVALID_INPUT' && /allowedWriteRoots is not allowed/.test(error.message),
+  );
+  await assert.rejects(
+    handleToolCall({
+      protocol: TOOL_PROTOCOL,
+      requestId: 'types-9',
+      tool: 'ai.generate',
+      input: { provider: 'opencode', prompt: 'x', sessionAction: 123 },
+    }),
+    (error) => error.code === 'INVALID_INPUT' && /sessionAction must be a string/.test(error.message),
+  );
 });

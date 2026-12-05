@@ -25,6 +25,7 @@ export function auditShippedPaths(shippedPaths, bundledPackages = []) {
     "bin/webmcp-jev.mjs",
     "src/cli.mjs",
     "src/client.mjs",
+    "src/agy-focused-agent.mjs",
     "src/capabilities.mjs",
     "src/errors.mjs",
     "src/events.mjs",

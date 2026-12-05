@@ -10,6 +10,7 @@ import { buildSafeChildEnv } from './capabilities.mjs';
 import { describeModel } from './model-capabilities.mjs';
 import { runProcess } from './process-runner.mjs';
 import { getProvider, listProviders, resolveProviderBin } from './providers/index.mjs';
+import { ensureFocusedAgent, listFocusedAgentPresets } from './agy-focused-agent.mjs';
 import { describeTools, handleToolCall, TOOL_PROTOCOL } from './protocol.mjs';
 import { describeReviewDryRun, review } from './review.mjs';
 import { validateClaudeReviewSupport } from './providers/claude.mjs';
@@ -157,6 +158,8 @@ Usage:
   ${commandName} models list --provider <agy|claude|codex|opencode> [--json]
   ${commandName} models inspect --provider <id> [--model <model>] [--json]
   ${commandName} agents list --provider agy [--json]
+  ${commandName} agents presets [--json]
+  ${commandName} agents ensure <name> [--agents-dir <dir>] [--force] [--json]
   ${commandName} generate --provider <id> (--prompt <text> | --prompt-file <path>) [options]
   ${commandName} generate --input-json <path|-> [--json] [--dry-run]
   ${commandName} review --provider <id> (--prompt <text> | --prompt-file <path>) [options]
@@ -176,7 +179,7 @@ Generate options:
   --schema <path>         JSON Schema for structured output
   --session-id <id>       Resume only this explicit provider session
   --session-action <resume|fork>  Session resume or fork action (requires --session-id; default: resume)
-  --agent-mode <mode>     (Deprecated: prefer --task-intent) AGY/opencode only: plan (default) or accept-edits
+  --agent-mode <mode>     (Deprecated: prefer --task-intent) AGY: plan|accept-edits|auto; opencode: plan|accept-edits
   --agent <name>          AGY/opencode only: select a discovered custom agent
   --tool-policy <policy>  provider-default (default) or compose-only (legacy)
   --task-intent <intent>  Portable intent: compose|review|implement|plan (unknown -> TASK_INTENT_INVALID; contradictions -> TASK_INTENT_ACCESS_CONFLICT before spawn)
@@ -1024,6 +1027,24 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
     const provider = options.provider;
     const agents = await listAgents(provider, { env });
     printValue({ ok: true, provider, agents }, json, (value) => value.agents.join('\n'));
+    return 0;
+  }
+  if (command === 'agents' && subcommand === 'presets') {
+    const presets = listFocusedAgentPresets();
+    printValue({ ok: true, presets }, json, (value) => value.presets.map((p) => `${p.name}\t${p.description}`).join('\n'));
+    return 0;
+  }
+  if (command === 'agents' && subcommand === 'ensure') {
+    const name = positional[0] || rest.find((token) => !token.startsWith('--'));
+    if (!name) {
+      throw new AiCliError('USAGE_ERROR', 'agents ensure requires an agent preset name', { exitCode: 2 });
+    }
+    const result = ensureFocusedAgent(name, {
+      agentsDir: typeof options['agents-dir'] === 'string' ? options['agents-dir'] : undefined,
+      force: isTrueFlag(options.force),
+      env,
+    });
+    printValue(result, json, (value) => `${value.name}\t${value.filePath}\t${value.changed ? 'written' : 'unchanged'}`);
     return 0;
   }
   if (command === 'tools' && subcommand === 'describe') {

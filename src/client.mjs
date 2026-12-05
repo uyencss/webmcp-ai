@@ -20,6 +20,7 @@ import {
 import { AiCliError } from './errors.mjs';
 import { runProcess } from './process-runner.mjs';
 import { getProvider, listProviders, resolveProviderBin } from './providers/index.mjs';
+import { ensureFocusedAgent, FOCUSED_AGENT_PRESETS } from './agy-focused-agent.mjs';
 import { validateAgyBoundedSupport } from './providers/agy.mjs';
 import { normalizeClaudeModel, validateClaudeBoundedSupport, validateClaudeReviewSupport } from './providers/claude.mjs';
 import { resolveReviewTargetForRequest, validateCodexReviewSupport, validateCodexReviewTargetSupport } from './providers/codex.mjs';
@@ -854,6 +855,23 @@ export async function generate(input) {
         if (policyWorkspace) { try { rmSync(policyWorkspace, { recursive: true, force: true }); } catch {} }
         throw error;
       }
+    }
+  }
+
+  // Auto-hydrate built-in AGY focused agent markdown in the Node host before
+  // buildSafeChildEnv / buildFullChildEnv strips WEBMCP_* variables.
+  if (
+    provider.id === 'agy'
+    && request.agent
+    && Object.hasOwn(FOCUSED_AGENT_PRESETS, request.agent)
+    && !input.dryRun
+  ) {
+    try {
+      ensureFocusedAgent(request.agent, { env });
+    } catch (error) {
+      try { invocation.cleanup?.(); } catch {}
+      if (policyWorkspace) { try { rmSync(policyWorkspace, { recursive: true, force: true }); } catch {} }
+      throw error;
     }
   }
 

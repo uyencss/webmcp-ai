@@ -4,6 +4,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { AGENT_NAME_PATTERN } from '../agy-focused-agent.mjs';
 import { AiCliError } from '../errors.mjs';
 
 // `-p <prompt>` argv lane. AGY 1.1.1 accepts prompts only as command
@@ -15,7 +16,6 @@ export const MAX_PROMPT_ARG_BYTES = 128 * 1024;
 // on stdin, no prompt text in argv. A prompt above this bound is rejected
 // with PROMPT_TOO_LARGE before spawn; there is no larger lane.
 export const MAX_STREAM_PROMPT_BYTES = 4 * 1024 * 1024;
-const AGENT_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 // Print-mode guard: every bounded (non-full) AGY lane disables slash-command
 // expansion so a prompt cannot trigger interactive-only skill behavior in a
@@ -111,10 +111,9 @@ export const agyProvider = {
     effort: { values: ['low', 'medium', 'high', 'max'] },
     structuredOutputProbe: { verifiedOn: '2026-09-29', cli: '1.2.13', method: 'canary' },
     // Machine-readable mirror of the gates below: legacy generate defaults to
-    // plan and also honors accept-edits; every portable vNext taskIntent is
-    // rejected here (preventive deny-write unproven), so discovery must not
-    // advertise any of them. Legacy toolPolicy compose-only stays supported.
-    agentModes: { supported: true, values: ['plan', 'accept-edits'], default: 'plan' },
+    // plan and honors accept-edits and auto (auto requires --full / accessProfile: 'full');
+    // every portable vNext taskIntent is rejected here (preventive deny-write unproven).
+    agentModes: { supported: true, values: ['plan', 'accept-edits', 'auto'], default: 'plan' },
     taskIntents: {
       review: { supported: false, reason: 'AGY does not support preventive deny-write review mode' },
       compose: { supported: false, reason: 'AGY vNext compose is not deny-write provable; legacy toolPolicy compose-only remains supported' },
@@ -149,8 +148,13 @@ export const agyProvider = {
       });
     }
     const agentMode = request.agentMode ?? 'plan';
-    if (!['plan', 'accept-edits'].includes(agentMode)) {
-      throw new AiCliError('INVALID_INPUT', 'AGY agentMode must be plan or accept-edits', {
+    if (!['plan', 'accept-edits', 'auto'].includes(agentMode)) {
+      throw new AiCliError('INVALID_INPUT', 'AGY agentMode must be plan, accept-edits, or auto', {
+        exitCode: 2,
+      });
+    }
+    if (agentMode === 'auto' && request.accessProfile !== 'full') {
+      throw new AiCliError('INVALID_INPUT', 'AGY auto mode requires --full (accessProfile full)', {
         exitCode: 2,
       });
     }
@@ -163,7 +167,7 @@ export const agyProvider = {
     }
 
     const promptBytes = Buffer.byteLength(request.prompt, 'utf8');
-    const useStreamLane = promptBytes > MAX_PROMPT_ARG_BYTES;
+    const useStreamLane = promptBytes > MAX_PROMPT_ARG_BYTES || request.eventsRequested === true;
     if (useStreamLane && promptBytes > MAX_STREAM_PROMPT_BYTES) {
       throw new AiCliError(
         'PROMPT_TOO_LARGE',

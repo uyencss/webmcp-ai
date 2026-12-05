@@ -32,7 +32,7 @@ const ALLOWED_PROFILES = {
   plan: ['review-readonly'],
 };
 const DEFAULT_PROFILE = { review: 'review-readonly', compose: 'compose-only', plan: 'review-readonly' };
-const ALL_AGENT_MODES = ['plan', 'accept-edits'];
+const ALL_AGENT_MODES = ['plan', 'accept-edits', 'auto'];
 const AGENT_MODE_CAPABLE = new Set(['agy', 'opencode']);
 const BOGUS_PROFILE = 'bogus-profile';
 const BOGUS_AGENT_MODE = 'bogus-mode';
@@ -41,7 +41,7 @@ const RUNTIME_REJECTIONS = ['UNSUPPORTED_CAPABILITY', 'TASK_INTENT_ACCESS_CONFLI
 // discovery contract (callers display them), so an arbitrary rewrite must fail
 // the lock; update the adapter and this oracle in the same change.
 const EXPECTED_AGENT_MODE_VALUES = {
-  agy: ['plan', 'accept-edits'],
+  agy: ['plan', 'accept-edits', 'auto'],
   opencode: ['plan', 'accept-edits'],
 };
 const EXPECTED_INTENT_ARRAYS = {
@@ -377,7 +377,13 @@ test('declared agentModes match every runtime-accepted mode', () => {
       const declared = meta.capabilities.agentModes;
       const accepted = [];
       for (const mode of [...ALL_AGENT_MODES, BOGUS_AGENT_MODE]) {
-        const result = classifyDryRun({ provider: meta.id, prompt: 'mode probe', workspace, agentMode: mode });
+        const result = classifyDryRun({
+          provider: meta.id,
+          prompt: 'mode probe',
+          workspace,
+          ...(mode === 'auto' && meta.id === 'agy' ? { accessProfile: 'full' } : {}),
+          agentMode: mode,
+        });
         if (result.outcome === 'ok') {
           accepted.push(mode);
           assert.notEqual(mode, BOGUS_AGENT_MODE, `${meta.id} accepted the bogus agentMode`);
@@ -386,7 +392,7 @@ test('declared agentModes match every runtime-accepted mode', () => {
         assert.ok(RUNTIME_REJECTIONS.includes(result.code), `${meta.id}.${mode} unexpected error ${result.code}`);
         // Providers that support agentMode validate the value (INVALID_INPUT);
         // providers without agentMode reject the option itself.
-        const expectedCode = mode === BOGUS_AGENT_MODE && AGENT_MODE_CAPABLE.has(meta.id)
+        const expectedCode = AGENT_MODE_CAPABLE.has(meta.id)
           ? 'INVALID_INPUT'
           : 'UNSUPPORTED_CAPABILITY';
         assert.equal(result.code, expectedCode, `${meta.id}.${mode} code`);
@@ -406,7 +412,13 @@ test('declared agentModes match every runtime-accepted mode', () => {
         // one the runtime actually picks (e.g. opencode defaults to plan).
         const omitted = describeGenerateDryRun({ provider: meta.id, prompt: 'mode probe', workspace });
         const matching = declared.values.filter((mode) => {
-          const explicit = describeGenerateDryRun({ provider: meta.id, prompt: 'mode probe', workspace, agentMode: mode });
+          const explicit = describeGenerateDryRun({
+            provider: meta.id,
+            prompt: 'mode probe',
+            workspace,
+            ...(mode === 'auto' && meta.id === 'agy' ? { accessProfile: 'full' } : {}),
+            agentMode: mode,
+          });
           return JSON.stringify(explicit.args) === JSON.stringify(omitted.args);
         });
         assert.deepEqual(matching, [declared.default], `${meta.id} runtime default vs declared default`);

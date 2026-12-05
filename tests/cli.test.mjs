@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -413,4 +413,98 @@ test('CLI generate --session-action dry-run and rejections', () => {
   assert.equal(noSessionPayload.ok, false);
   assert.equal(noSessionPayload.error.code, 'INVALID_INPUT');
   assert.equal(noSessionPayload.error.details?.field, 'sessionAction');
+});
+
+test('CLI edge branches: help, inspect, install receipt, dry-run rejections, and companion loader', () => {
+  const emptyHelp = run([]);
+  assert.equal(emptyHelp.status, 0);
+  assert.match(emptyHelp.stdout, /Usage:/);
+
+  const emptyIntent = run(['providers', 'inspect', 'codex', '--task-intent', '', '--json']);
+  assert.equal(emptyIntent.status, 2);
+  assert.equal(JSON.parse(emptyIntent.stdout).error.code, 'INVALID_INPUT');
+
+  const unknownProv = run(['providers', 'inspect', 'nonexistent', '--json']);
+  assert.equal(unknownProv.status, 2);
+  assert.equal(JSON.parse(unknownProv.stdout).error.code, 'UNKNOWN_PROVIDER');
+
+  const dryStream = run(['generate', '--provider', 'agy', '--prompt', 'x', '--dry-run', '--stream', '--json']);
+  assert.equal(dryStream.status, 2);
+  assert.equal(JSON.parse(dryStream.stdout).error.code, 'INVALID_INPUT');
+
+  const reviewTargetGen = run(['generate', '--provider', 'codex', '--prompt', 'x', '--review-target', 'uncommitted', '--json']);
+  assert.equal(reviewTargetGen.status, 2);
+  assert.equal(JSON.parse(reviewTargetGen.stdout).error.code, 'UNSUPPORTED_CAPABILITY');
+
+  const ws = mkdtempSync(join(tmpdir(), 'cli-edge-ws-'));
+  try {
+    const receiptPath = join(ws, 'receipt.json');
+    const installPlan = run(['providers', 'install', '--plan']);
+    assert.equal(installPlan.status, 0, installPlan.stderr);
+    const installApply = run(['providers', 'install', '--apply', '--receipt', receiptPath, '--json']);
+    assert.equal(installApply.status, 0, installApply.stderr);
+    assert.equal(existsSync(receiptPath), true);
+    const installReadBack = run(['providers', 'install', '--read-back']);
+    assert.equal(installReadBack.status, 0, installReadBack.stderr);
+
+    // Companion compatibility loader branches via cwd node_modules
+    const pkgDir = join(ws, 'node_modules', '@gyga-browser', 'webmcp-ai-orchestration');
+    mkdirSync(pkgDir, { recursive: true });
+    writeFileSync(join(ws, 'package.json'), JSON.stringify({ name: 'tmp-consumer', type: 'module' }));
+    writeFileSync(join(pkgDir, 'index.mjs'), 'export function createOrchestrationClient() { return { capabilities: () => ({ ok: true }), guide: ({ format }) => format === "json" ? { guide: "x" } : "md-guide", create: async () => ({ ok: true }), call: async () => ({ ok: true }), prune: async () => ({ ok: true }) }; }\n');
+    const pkgMeta = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'));
+
+    // Version mismatch
+    writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ name: '@gyga-browser/webmcp-ai-orchestration', type: 'module', main: 'index.mjs', dependencies: { '@gyga-browser/webmcp-ai': '0.0.0' } }));
+    const mismatch = spawnSync(process.execPath, [bin, 'orchestration', 'capabilities', '--json'], { cwd: ws, encoding: 'utf8', env: { ...process.env, WEBMCP_AI_ALLOW_CWD_COMPANION: '1' } });
+    assert.equal(mismatch.status, 2);
+    assert.equal(JSON.parse(mismatch.stdout).error.code, 'ORCHESTRATION_PACKAGE_INCOMPATIBLE');
+
+    // Artifact identity mismatch
+    writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ name: '@gyga-browser/webmcp-ai-orchestration', type: 'module', main: 'index.mjs', dependencies: { '@gyga-browser/webmcp-ai': pkgMeta.version }, webmcpCoreArtifactIdentity: 'wrong' }));
+    const idMismatch = spawnSync(process.execPath, [bin, 'orchestration', 'capabilities', '--json'], { cwd: ws, encoding: 'utf8', env: { ...process.env, WEBMCP_AI_ALLOW_CWD_COMPANION: '1' } });
+    assert.equal(idMismatch.status, 2);
+    assert.equal(JSON.parse(idMismatch.stdout).error.code, 'ORCHESTRATION_PACKAGE_INCOMPATIBLE');
+
+    // Unreadable companion package.json & missing createOrchestrationClient
+    const runOrch = (args, input) => spawnSync(process.execPath, [bin, 'orchestration', ...args], { cwd: ws, input, encoding: 'utf8', env: { ...process.env, WEBMCP_AI_ALLOW_CWD_COMPANION: '1' } });
+    writeFileSync(join(pkgDir, 'package.json'), '{bad-json');
+    assert.equal(runOrch(['capabilities', '--json']).status, 1);
+    writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ name: '@gyga-browser/webmcp-ai-orchestration', type: 'module', main: 'index.mjs', dependencies: { '@gyga-browser/webmcp-ai': pkgMeta.version }, webmcpCoreArtifactIdentity: pkgMeta.webmcpArtifactIdentity }));
+    writeFileSync(join(pkgDir, 'index.mjs'), 'export const notClient = 1;\n');
+    assert.equal(runOrch(['capabilities', '--json']).status, 2);
+
+    // Valid companion covering capabilities, guide (md/json), create, call, prune, unknown
+    writeFileSync(join(pkgDir, 'index.mjs'), 'export function createOrchestrationClient() { return { capabilities: () => ({ ok: true }), guide: ({ format }) => format === "json" ? { guide: "x" } : "md-guide", create: async () => ({ ok: true }), call: async () => ({ ok: true }), prune: async () => ({ ok: true }) }; }\n');
+    assert.equal(runOrch(['capabilities', '--json']).status, 0);
+    assert.equal(runOrch(['guide', '--format', 'markdown']).status, 0);
+    assert.equal(runOrch(['guide', '--format', 'json']).status, 0);
+    assert.equal(runOrch(['create', '--input-json', '-'], '{}').status, 0);
+    assert.equal(runOrch(['call', '--coordination', 'c1', '--input-json', '-'], '{}').status, 0);
+    assert.equal(runOrch(['prune', '--json']).status, 0);
+    assert.equal(runOrch(['create']).status, 2);
+    assert.equal(runOrch(['call', '--input-json', '-'], '{}').status, 2);
+    assert.equal(runOrch(['unknown-sub']).status, 2);
+
+    // Review CLI validation & providers inspect review missing/drifted binary paths
+    assert.equal(run(['review', '--provider', 'opencode', '--prompt', 'hi', '--events', '--json']).status, 2);
+    assert.equal(run(['review', '--input-json', '-', '--json'], { input: JSON.stringify({ provider: 'opencode', prompt: 'hi', allowedWriteRoots: 'bad' }) }).status, 2);
+    assert.equal(run(['review', '--input-json', '-', '--json'], { input: JSON.stringify({ provider: 'opencode', prompt: 'hi', mcpConfig: {} }) }).status, 2);
+    assert.equal(run(['providers', 'inspect', 'claude', '--task-intent', 'review', '--json'], { env: { CLAUDE_BIN: '/nonexistent/claude' } }).status, 0);
+    assert.equal(run(['providers', 'inspect', 'codex', '--task-intent', 'review', '--json'], { env: { CODEX_BIN: '/nonexistent/codex' } }).status, 0);
+    assert.equal(run(['providers', 'inspect', 'opencode', '--task-intent', 'review', '--json'], { env: { OPENCODE_BIN: '/nonexistent/opencode' } }).status, 0);
+    assert.equal(run(['providers', 'inspect', 'opencode', '--task-intent', 'review', '--json'], { env: { FAKE_PROVIDER: 'opencode', FAKE_VERSION: '9.9.9' } }).status, 0);
+    assert.equal(run(['preflight', '--probe-remote', '--json']).status, 0);
+    assert.equal(run(['agents', 'ensure']).status, 2);
+    assert.equal(run(['tool-call'], { input: '{bad' }).status, 2);
+    assert.equal(run(['providers', 'inspect', 'claude', '--json'], { env: { WEBMCP_AI_CLAUDE_HOST: 'm1', WEBMCP_AI_SSH_BIN: '/nonexistent/ssh' } }).status, 0);
+    assert.equal(run(['providers', 'inspect', 'claude', '--task-intent', 'review', '--json'], { env: { WEBMCP_AI_CLAUDE_HOST: 'm1', WEBMCP_AI_SSH_BIN: '/nonexistent/ssh' } }).status, 0);
+    const driftedBin = join(ws, 'drifted.sh');
+    writeFileSync(driftedBin, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "2.0.3"; exit 0; fi\necho "bare help without flags"\n', { mode: 0o755 });
+    assert.equal(run(['providers', 'inspect', 'codex', '--task-intent', 'review', '--json'], { env: { CODEX_BIN: driftedBin } }).status, 0);
+    assert.equal(run(['providers', 'inspect', 'opencode', '--task-intent', 'review', '--json'], { env: { OPENCODE_BIN: driftedBin } }).status, 0);
+    assert.equal(run(['providers', 'inspect', 'claude', '--task-intent', 'review', '--json'], { env: { CLAUDE_BIN: driftedBin } }).status, 0);
+  } finally {
+    rmSync(ws, { recursive: true, force: true });
+  }
 });

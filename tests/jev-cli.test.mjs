@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { isAbsolute } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -102,4 +103,54 @@ test('bin entry and ./jev export resolve to the jev runtime', async () => {
   assert.equal(typeof jevMod.runJevCli, 'function');
   const doctorMod = await import('../src/jev/doctor.mjs');
   assert.equal(typeof doctorMod.jevDoctor, 'function');
+});
+
+test('jev fallback helpers cover all policy mappings and validation guards', async () => {
+  const { buildFallback, engineForPolicy, normalizeErrorToReason } = await import('../src/jev/fallback.mjs');
+  assert.equal(engineForPolicy('normal-agent'), 'normal-agent');
+  assert.equal(engineForPolicy('deterministic'), 'deterministic');
+  assert.equal(engineForPolicy('human'), 'human');
+  assert.equal(engineForPolicy('abort'), 'blocked');
+  assert.equal(engineForPolicy('other'), 'blocked');
+
+  assert.equal(normalizeErrorToReason({ code: 'JEV_AUTH_FAILED' }), 'JEV_AUTH_FAILED');
+  assert.equal(normalizeErrorToReason({ code: 'UNKNOWN_ERR' }), 'JEV_TRANSPORT_FAILED');
+  assert.equal(normalizeErrorToReason(null), 'JEV_TRANSPORT_FAILED');
+
+  assert.throws(() => buildFallback({ request: null }), /requires the originating request/);
+  assert.throws(() => buildFallback({ request: {}, reason: 'NOPE' }), /unknown fallback reason/);
+  assert.throws(() => buildFallback({ request: {}, reason: 'JEV_TIMEOUT', circuit: 'bogus' }), /unknown circuit state/);
+});
+
+test('jev rollout config and artifact edge branches', async () => {
+  const { parseRolloutConfigFile } = await import('../src/jev/policy/rollout.mjs');
+  const { resolveAgyArtifacts } = await import('../src/artifacts.mjs');
+  assert.deepEqual(resolveAgyArtifacts({ brainDir: '' }), []);
+  assert.deepEqual(resolveAgyArtifacts({ brainDir: '/nonexistent/agy/brain', sinceMs: 0, untilMs: 10 }), []);
+
+  const dir = mkdtempSync(join(tmpdir(), 'jev-rollout-edge-'));
+  try {
+    const file = join(dir, 'rollout.json');
+    const badConfigs = [
+      { flags: 'bad' },
+      { flags: { enabled: 'yes' } },
+      { flags: { killSwitch: 'yes' } },
+      { flags: { origins: 'bad' } },
+      { flags: { origins: { 'https://example.com': 'yes' } } },
+      { flags: { capabilities: 'bad' } },
+      { flags: { capabilities: { 'browser-step': 'yes' } } },
+      { cohort: 'bad' },
+      { cohort: { bogus: 1 } },
+      { cohort: { key: '' } },
+      { cohort: { config: 'bad' } },
+      { cohort: { config: { bogus: 1 } } },
+      { cohort: { config: { authorizationId: 123 } } },
+    ];
+    for (const cfg of badConfigs) {
+      writeFileSync(file, JSON.stringify(cfg));
+      assert.throws(() => parseRolloutConfigFile(file), (err) => err.code === 'JEV_CONFIG_INVALID');
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
