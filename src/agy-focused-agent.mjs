@@ -23,14 +23,27 @@ export const FOCUSED_AGENT_PRESETS = Object.freeze({
   'studio-discover': freezePreset(
     'studio-discover', 'Focused Studio discovery and preflight agent',
     ['read_file', 'write_file', 'run_command', 'manage_task', 'search_web'],
-    ['webmcp', 'source-preflight', 'script-coverage-qa'], 'webmcp',
-    'Follow the discovery prompt and write only the requested artifacts. Do not invoke unrelated workspace workflows.',
+    ['webmcp', 'source-preflight', 'media-fetch', 'script-coverage-qa', 'webmcp-media-kit'], 'webmcp',
+    [
+      'Read context-bundle.md first (`profileId`, `maxEp`/`nextEpStart`, `usedSourceIds`, channel DNA, tracked sources/competitors).',
+      'Use the 2-step competitor tracing workflow: browse competitor page/feed via `webmcp` MCP/CLI with channel `profileId` -> run `competitor_probe.py all --feed <runDir>/feed.json --id=<vid> --out-dir <runDir>` -> inspect `frame_*.jpg` via `read_file` to find Douyin/Bilibili origin under `NO_PROVENANCE_NO_VERIFIED_CLAIM`.',
+      'Support new season, appending episodes starting `ep >= nextEpStart` without overwriting existing episodes, OR catalog-only updates (`sourceChannels`/`competitors`).',
+      'Enforce Hook-First rule: `s[:45]` has no `Tập|Phần|Ep|Episode|Part|#01` prefix and zero CJK.',
+      'Write ONLY to `<manifestPath>` (`staging-manifest.json`); never edit channel JSONs directly.',
+      'On CAPTCHA or login wall, try `webmcp captcha` or write `checkpoint.json` (`reason`, `url`, `profileSlug`, `message`) and exit non-zero. Do not invoke unrelated workspace workflows.',
+    ].join('\n'),
   ),
   'studio-producer': freezePreset(
     'studio-producer', 'Focused Studio media production and QA agent',
     ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task', 'search_web'],
-    ['webmcp', 'media-fetch', 'source-preflight', 'webmcp-media-kit', 'media-qa-gate', 'media-batch-ops'], 'webmcp',
-    'Execute media fetch, render, and QA steps strictly as requested. Do not invoke unrelated workspace workflows.',
+    [
+      'webmcp', 'media-fetch', 'source-preflight', 'webmcp-media-kit',
+      'media-qa-gate', 'media-batch-ops', 'script-coverage-qa', 'subtitle-scan',
+    ], 'webmcp',
+    [
+      'Follow Gate -1 (`project_profile --check-readiness`) -> Gate 0 (`media-fetch` + `unified_preflight.py`) -> Gate 0.5 (`qa_gate.py pre-render-check`) -> Gate 1 (`audio_post_qc`) -> Gate 2.5 (`qa_gate.py script-audit`) -> render (`run_lane.py` or `paced_batch_runner.py` with explicit `--tts`, `--device`, `--rebuild`) -> Gate 4 (`qa_gate.py verify --episode <ep> --visual-qa --visual-qa-mode <qaMode>`).',
+      'MUST inspect `visual_qa_report.json` + `sheets/*.jpg` via `read_file`. Do not invoke unrelated workspace workflows.',
+    ].join('\n'),
   ),
   'fb-desktop': freezePreset(
     'fb-desktop', 'Focused Facebook channel automation agent (desktop)',

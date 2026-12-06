@@ -49,12 +49,19 @@ test('all 6 presets match exact tool, skill, and mcp definitions', () => {
   );
 
   assert.deepEqual(FOCUSED_AGENT_PRESETS['studio-discover'].tools, ['read_file', 'write_file', 'run_command', 'manage_task', 'search_web']);
-  assert.deepEqual(FOCUSED_AGENT_PRESETS['studio-discover'].skills, ['webmcp', 'source-preflight', 'script-coverage-qa']);
+  assert.deepEqual(FOCUSED_AGENT_PRESETS['studio-discover'].skills, ['webmcp', 'source-preflight', 'media-fetch', 'script-coverage-qa', 'webmcp-media-kit']);
   assert.equal(FOCUSED_AGENT_PRESETS['studio-discover'].mcp, 'webmcp');
+  assert.match(FOCUSED_AGENT_PRESETS['studio-discover'].body, /staging-manifest\.json/);
+  assert.match(FOCUSED_AGENT_PRESETS['studio-discover'].body, /checkpoint\.json/);
 
   assert.deepEqual(FOCUSED_AGENT_PRESETS['studio-producer'].tools, ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task', 'search_web']);
-  assert.deepEqual(FOCUSED_AGENT_PRESETS['studio-producer'].skills, ['webmcp', 'media-fetch', 'source-preflight', 'webmcp-media-kit', 'media-qa-gate', 'media-batch-ops']);
+  assert.deepEqual(FOCUSED_AGENT_PRESETS['studio-producer'].skills, [
+    'webmcp', 'media-fetch', 'source-preflight', 'webmcp-media-kit',
+    'media-qa-gate', 'media-batch-ops', 'script-coverage-qa', 'subtitle-scan',
+  ]);
   assert.equal(FOCUSED_AGENT_PRESETS['studio-producer'].mcp, 'webmcp');
+  assert.match(FOCUSED_AGENT_PRESETS['studio-producer'].body, /Gate 1.*audio_post_qc/);
+  assert.match(FOCUSED_AGENT_PRESETS['studio-producer'].body, /visual_qa_report\.json/);
 
   assert.deepEqual(FOCUSED_AGENT_PRESETS['fb-desktop'].tools, ['read_file', 'run_command', 'manage_task', 'edit_file', 'write_file']);
   assert.deepEqual(FOCUSED_AGENT_PRESETS['fb-desktop'].skills, ['webmcp', 'webmcp-vault', 'gyga-facebook', 'webmcp-fleet-window', 'cua-desktop-automation']);
@@ -81,9 +88,16 @@ test('renderFocusedAgentMarkdown enforces YAML frontmatter contract and omits em
   assert.match(discoverMd, /\ninheritCustomizations: false\n/);
   assert.match(discoverMd, /\ninheritMcp: false\n/);
   assert.match(discoverMd, /\nexcludeDefaultComponents: true\n/);
-  assert.match(discoverMd, /\ntools:\n  - read_file\n/);
-  assert.match(discoverMd, /\nskills:\n  - webmcp\n/);
+  assert.match(discoverMd, /\ntools:\n  - read_file\n  - write_file\n/);
+  assert.match(discoverMd, /\nskills:\n  - webmcp\n[\s\S]*  - media-fetch\n[\s\S]*  - webmcp-media-kit\n/);
   assert.match(discoverMd, /\nmcpServers:\n  webmcp:\n    command: "\/usr\/local\/bin\/webmcp"\n    args: \["mcp"\]\n---\n/);
+
+  const producerMd = renderFocusedAgentMarkdown('studio-producer', { webmcpBin: '/usr/local/bin/webmcp' });
+  assert.match(producerMd, /^---\nname: studio-producer\n/);
+  assert.match(producerMd, /\nskills:\n  - webmcp\n[\s\S]*  - script-coverage-qa\n  - subtitle-scan\n/);
+  assert.equal(producerMd.includes('transcript-fuse'), false);
+  assert.equal(producerMd.includes('voice-selector'), false);
+  assert.match(producerMd, /audio_post_qc/);
 
   const discoverNoBin = renderFocusedAgentMarkdown('studio-discover', { webmcpBin: '' });
   assert.equal(discoverNoBin.includes('mcpServers:'), false);
