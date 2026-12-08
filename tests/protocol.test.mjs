@@ -9,7 +9,7 @@ test('tool description declares the protocol, risk, and input schema', () => {
   assert.equal(description.tools[0].risk, 'generate');
   assert.deepEqual(description.tools[0].inputSchema.required, ['provider', 'prompt']);
   assert.deepEqual(description.tools[0].inputSchema.properties.agentMode, {
-    enum: ['plan', 'accept-edits', null],
+    enum: ['plan', 'accept-edits', 'auto', null],
   });
   assert.deepEqual(description.tools[0].inputSchema.properties.agent, {
     type: ['string', 'null'],

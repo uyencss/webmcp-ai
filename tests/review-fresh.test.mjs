@@ -109,6 +109,9 @@ test('F2: providers inspect claude reports available, missing and drifted withou
   assert.equal(aPayload.supported, true);
   assert.equal(aPayload.authenticated, null);
   assert.deepEqual(aPayload.missing, []);
+  assert.ok(Array.isArray(aPayload.mapping?.flags));
+  assert.ok(aPayload.mapping.flags.includes('--disable-slash-commands'));
+  assert.ok(aPayload.mapping.flags.includes('--permission-prompts none'));
   assert.equal(JSON.stringify(aPayload).includes(availableFake), false, 'must not leak executable path');
   // F2 remediation (§8.1): task-ready/support must carry the bounded managed/
   // enterprise override limitation without paths/secrets.

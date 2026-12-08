@@ -10,10 +10,10 @@ Mục tiêu: Cung cấp lệnh headless 1-shot đã được kiểm chứng cho 
 | Provider | Model Chủ Lực | CLI Binary | Cờ Headless Bắt Buộc | Input Prompt | Trích Xuất Kết Quả | Lưu Ý Sống Còn |
 |---|---|---|---|---|---|---|
 | **Codex CLI** | `gpt-6.1-sol`<br>`gpt-5.6-luna` | `codex` | `exec --sandbox read-only --ephemeral --skip-git-repo-check -c approval_policy=never` | Stdin + dấu `-` cuối lệnh | `--output-last-message <f.md>` (hoặc parse stream JSONL) | **BẮT BUỘC** `--skip-git-repo-check` trên Codex 0.155.0+. Thiếu `-` ở cuối sẽ bị treo prompt. |
-| **Claude Code** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude` | `-p --output-format json --restricted` | `< prompt.txt` (stdin) | Thuộc tính `.result` trong stdout JSON | **BẮT BUỘC** `-p` để tránh mở UI TUI interactive. `--restricted` tắt tools can thiệp shell/code. |
+| **Claude Code** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude` | `-p --output-format json --restricted` | `< prompt.txt` (stdin) | Thuộc tính `.result` trong stdout JSON | **BẮT BUỘC** `-p` để tránh mở UI TUI interactive. `--restricted` tắt tools can thiệp shell/code. Aliases: `fable`, `opus`, `sonnet` (`v2.1.332`). |
 | **Claude Code (Remote M1)** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude` (remote) | Qua SSH worker: `WEBMCP_AI_CLAUDE_HOST=m1` | Stdin `< prompt.txt` (qua JSON payload) | Thuộc tính `.result` trong response JSON | **Fail-closed**: Không fallback về local; git fingerprint verification trước khi spawn; không chuyển giao credentials. |
 | **OpenCode (v2)** | `opencode-go/deepseek-v4.1-flash`<br>`opencode-go/muse-spark-1.3-contributor` | `opencode` | `run --standalone` | Đối số chuỗi hoặc stdin `< prompt.txt` | Text trực tiếp trên stdout hoặc parse NDJSON | **KHÔNG** ép biến `OPENCODE_DB` sang file DB rỗng/chưa sync vì sẽ mất quyền subscription Go models. |
-| **Antigravity** | `gemini-4-hydrogen-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-medium` | `agy` (hoặc wrapper) | `--agent-mode plan` (khi qua wrapper) | `-p "..."` hoặc stdin | `response.text` (hoặc brain artifact .md) | Model kèm suffix tier (`gemini-4-hydrogen-{low,medium,high,xhigh}`, `claude-*-5-5-*`) không truyền `--effort`. **Dynamic model**: cần check `agy models` trước khi dispatch (wrapper tự validate). |
+| **Antigravity** | `gemini-4-hydrogen-high`<br>`gemini-4-neon-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-medium` | `agy` (hoặc wrapper) | `--agent-mode plan` (khi qua wrapper) | `-p "..."` hoặc stdin | `response.text` (hoặc brain artifact .md) | `agy 1.5.25` hỗ trợ `--effort low\|medium\|high\|xhigh\|max` và `-r`/`--resume` cho `--conversation`. Model kèm suffix tier (`gemini-4-*-{low,medium,high,xhigh}`, `claude-*-5-5-*`) không truyền `--effort`. **Dynamic model**: check `agy models` (wrapper tự validate). |
 | **WebMCP AI** | Mọi model trên | `webmcp-ai` | `generate --json` | `--prompt "..."` hoặc `--prompt-file <path>` | Chuẩn JSON `{ ok: true, response: { text } }` | Wrapper thống nhất tự động cô lập workspace, chuẩn hóa mã lỗi `error.code`. |
 
 ---
@@ -46,7 +46,7 @@ Mục tiêu: Cung cấp lệnh headless 1-shot đã được kiểm chứng cho 
 
 ### B. Claude Code CLI (Native)
 - **Đường dẫn binary**:
-  - `/Users/ttcenter/.local/bin/claude` (Claude Code CLI v2.1.280+)
+  - `/Users/ttcenter/.local/bin/claude` (Claude Code CLI v2.1.332)
 - **Mẫu lệnh Headless 1-Shot**:
   ```bash
   claude -p \
@@ -56,15 +56,25 @@ Mục tiêu: Cung cấp lệnh headless 1-shot đã được kiểm chứng cho 
     --restricted \
     < "/path/to/prompt.txt" > "/path/to/out.json" 2> "/path/to/stderr.log"
   ```
-- **Quy tắc trích xuất**:
+- **Quy tắc trích xuất & Review Guards**:
   - Đọc trường `.result` từ file `out.json`.
-  - Nếu `is_error: true`, đọc mã lỗi tại `.subtype`.
+  - Nếu `is_error: true`, đọc mã lỗi tại `.subtype` (wrapper `parseOutput` tự chuyển thành `PROVIDER_EXIT_ERROR`).
+  - Wrapper review lane (`webmcp-ai review`) dùng: `--permission-mode dontAsk --tools Read,Glob,Grep --disallowedTools Edit,Write,NotebookEdit --safe-mode --no-chrome --disable-slash-commands --permission-prompts none --no-session-persistence`.
 - **Session Fork (R5)**:
   - `claude --resume <SESSION_ID> --fork-session` phân nhánh session mới, output mang `session_id` mới.
 - **Remote Claude qua SSH (Mac M1 host `m1`)**:
   - Truy cập qua SSH alias: `mac-pro14` (`WEBMCP_AI_CLAUDE_HOST=m1`).
   - Worker script: `/Users/ttcenter/.webmcp-ai/claude-remote-worker.mjs` trên host M1.
   - Fail-closed: Thất bại SSH/network trả lỗi `CLAUDE_REMOTE_UNREACHABLE`, không fallback về local binary; workspace được kiểm chứng git fingerprint byte-for-byte trước khi spawn.
+
+---
+
+### B2. Antigravity CLI (`agy` Native, v1.5.25)
+- **Đường dẫn binary**: `/Users/ttcenter/.local/bin/agy`
+- **Các cập nhật chính trên `1.5.25`**:
+  - `--effort <low|medium|high|xhigh|max>` (hỗ trợ thêm `xhigh`).
+  - `--mode <accept-edits|auto|plan>`, `-r`/`--resume` làm alias cho `--conversation`, và lệnh con `agy usage --json`.
+  - Print-mode có thêm trường `finished_reason` (`print_timeout`, `interrupted`, `error`) trong kết quả JSON/`stream-json`, mã thoát `3` kèm dòng `AGY_ERROR: {...}` trên stderr khi hết `--print-timeout` hoặc gặp lỗi cascade/quota (`RESOURCE_EXHAUSTED`).
 
 ---
 

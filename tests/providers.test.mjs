@@ -780,3 +780,70 @@ test('Claude buildInvocation automatically rewrites legacy opus-4.x model IDs to
     'expected non-opus model to be preserved',
   );
 });
+
+test('AGY parseOutput classifies 1.5.x finished_reason values across json and stream-json lanes', () => {
+  const agy = getProvider('agy');
+  for (const [finishedReason, expectedCode] of [
+    ['print_timeout', 'PROVIDER_TIMEOUT'],
+    ['interrupted', 'PROVIDER_ABORTED'],
+    ['error', 'PROVIDER_EXIT_ERROR'],
+  ]) {
+    const jsonBlob = JSON.stringify({
+      conversation_id: 'conv-fr-1',
+      status: 'SUCCESS',
+      response: 'partial',
+      finished_reason: finishedReason,
+    });
+    assert.throws(
+      () => agy.parseOutput({ stdout: jsonBlob, request: {} }),
+      (err) => err.code === expectedCode && err.details?.finishedReason === finishedReason,
+    );
+
+    const streamBlob = [
+      JSON.stringify({ event: 'init', conversation_id: 'conv-fr-2' }),
+      JSON.stringify({
+        event: 'result',
+        result: {
+          conversation_id: 'conv-fr-2',
+          status: 'SUCCESS',
+          response: 'partial',
+          finished_reason: finishedReason,
+        },
+      }),
+    ].join('\n');
+    assert.throws(
+      () => agy.parseOutput({ stdout: streamBlob, request: {} }),
+      (err) => err.code === expectedCode && err.details?.finishedReason === finishedReason,
+    );
+  }
+});
+
+test('Claude parseOutput handles is_error and stream-json NDJSON results', () => {
+  const claude = getProvider('claude');
+  assert.throws(
+    () => claude.parseOutput({
+      stdout: JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true, result: 'stopped' }),
+    }),
+    (err) => err.code === 'PROVIDER_EXIT_ERROR' && err.details?.provider === 'claude' && err.details?.subtype === 'error_max_turns',
+  );
+
+  const streamOk = [
+    JSON.stringify({ type: 'system', subtype: 'init', session_id: 's2' }),
+    JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'working' }] }, session_id: 's2' }),
+    JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: 'ok', session_id: 's2', structured_output: { a: 1 } }),
+  ].join('\n');
+  assert.deepEqual(claude.parseOutput({ stdout: streamOk }), {
+    text: 'ok',
+    structured: { a: 1 },
+    sessionId: 's2',
+  });
+
+  const streamErr = [
+    JSON.stringify({ type: 'system', subtype: 'init', session_id: 's3' }),
+    JSON.stringify({ type: 'result', subtype: 'error_during_execution', is_error: true, session_id: 's3' }),
+  ].join('\n');
+  assert.throws(
+    () => claude.parseOutput({ stdout: streamErr }),
+    (err) => err.code === 'PROVIDER_EXIT_ERROR' && err.details?.provider === 'claude' && err.details?.subtype === 'error_during_execution',
+  );
+});

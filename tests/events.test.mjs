@@ -8,6 +8,8 @@ import test from 'node:test';
 
 import { generate } from '../src/client.mjs';
 import {
+  classifyAgyEvent,
+  classifyClaudeEvent,
   classifyCodexEvent,
   classifyProviderLine,
   createLineSplitter,
@@ -386,4 +388,92 @@ test('opencode grounded step_start, step_finish, reasoning, and tool events', ()
     type: 'tool_use', sessionID: 'ses_123', part: { type: 'tool', tool: 'shell', state: { input: { command: 'git status' } } },
   }));
   assert.deepEqual(toolWithCmd, { state: 'editing', summary: 'shell: git status' });
+});
+
+test('classifyAgyEvent and classifyProviderLine handle native AGY stream-json events', () => {
+  assert.deepEqual(
+    classifyProviderLine('agy', JSON.stringify({ event: 'init', conversation_id: 'conv-1' })),
+    { state: 'researching', summary: 'conversation conv-1' },
+  );
+  assert.deepEqual(
+    classifyAgyEvent({ event: 'init' }),
+    { state: 'researching', summary: 'session initialized' },
+  );
+  assert.deepEqual(
+    classifyAgyEvent({ event: 'step_update', tool_info: { name: 'edit_file', parameters: { path: 'a.mjs' } } }),
+    { state: 'editing', summary: 'tool: edit_file' },
+  );
+  assert.deepEqual(
+    classifyAgyEvent({ event: 'step_update', tool_info: { name: 'run_command', parameters: { command: 'npm test' } } }),
+    { state: 'testing', summary: 'run_command: npm test' },
+  );
+  assert.deepEqual(
+    classifyAgyEvent({ event: 'step_update', subagent_info: { role: 'Reviewer', conversation_id: 'sub-1' } }),
+    { state: 'researching', summary: 'Reviewer' },
+  );
+  assert.deepEqual(
+    classifyAgyEvent({ event: 'step_update', step_type: 'PLANNER_STEP' }),
+    { state: 'planning', summary: 'PLANNER_STEP' },
+  );
+  assert.deepEqual(
+    classifyAgyEvent({ event: 'step_update', step_type: 'THINKING', text: 'checking logic' }),
+    { state: 'researching', summary: 'checking logic' },
+  );
+  assert.deepEqual(
+    classifyAgyEvent({ event: 'step_update', step: 2 }),
+    { state: 'working', summary: 'step 2' },
+  );
+  assert.deepEqual(
+    classifyAgyEvent({ event: 'result', result: { status: 'SUCCESS' } }),
+    { state: 'verifying', summary: 'turn completed' },
+  );
+  assert.deepEqual(
+    classifyAgyEvent({ event: 'result', result: { status: 'SUCCESS', finished_reason: 'print_timeout' } }),
+    { state: 'blocked', summary: 'print_timeout' },
+  );
+  assert.equal(classifyAgyEvent({ foo: 'bar' }).state, 'working');
+});
+
+test('classifyClaudeEvent and classifyProviderLine handle native Claude stream-json events', () => {
+  assert.deepEqual(
+    classifyProviderLine('claude', JSON.stringify({ type: 'system', subtype: 'init', session_id: 'cl-1' })),
+    { state: 'researching', summary: 'session cl-1' },
+  );
+  assert.deepEqual(
+    classifyClaudeEvent({ type: 'system', subtype: 'hook_started' }),
+    { state: 'researching', summary: 'hook_started' },
+  );
+  assert.deepEqual(
+    classifyClaudeEvent({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Edit', input: { file_path: 'a.js' } }] } }),
+    { state: 'editing', summary: 'tool: Edit' },
+  );
+  assert.deepEqual(
+    classifyClaudeEvent({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'npm test' } }] } }),
+    { state: 'testing', summary: 'Bash: npm test' },
+  );
+  assert.deepEqual(
+    classifyClaudeEvent({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: 'analyzing' }] } }),
+    { state: 'researching', summary: 'analyzing' },
+  );
+  assert.deepEqual(
+    classifyClaudeEvent({ type: 'assistant', message: { content: [] } }),
+    { state: 'working', summary: 'assistant' },
+  );
+  assert.deepEqual(
+    classifyClaudeEvent({ type: 'user', message: { content: [{ type: 'tool_result', content: 'ok' }] } }),
+    { state: 'working', summary: 'tool result' },
+  );
+  assert.deepEqual(
+    classifyClaudeEvent({ type: 'result', subtype: 'success', is_error: false }),
+    { state: 'verifying', summary: 'success' },
+  );
+  assert.deepEqual(
+    classifyClaudeEvent({ type: 'result', is_error: false }),
+    { state: 'verifying', summary: 'turn completed' },
+  );
+  assert.deepEqual(
+    classifyClaudeEvent({ type: 'result', subtype: 'error_max_turns', is_error: true }),
+    { state: 'blocked', summary: 'error_max_turns' },
+  );
+  assert.equal(classifyClaudeEvent({ foo: 'bar' }).state, 'working');
 });

@@ -78,7 +78,7 @@ test('a drifted installed agy --help fails closed before spawn (live spawn lane)
 import { appendFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 if (args.includes('--help')) { process.stdout.write('--sandbox --mode --print-timeout\\n'); process.exit(0); }
-if (args.includes('--version')) { process.stdout.write('agy 1.2.13\\n'); process.exit(0); }
+if (args.includes('--version')) { process.stdout.write('agy 1.5.25\\n'); process.exit(0); }
 appendFileSync(${JSON.stringify(marker)}, 'invoked\\n');
 process.stdout.write('should-not-run');
 `);
@@ -104,7 +104,7 @@ test('full-access agy generate does not probe --help (full passthrough unaffecte
 import { appendFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 if (args.includes('--help')) { appendFileSync(${JSON.stringify(helpMarker)}, 'help\\n'); process.exit(1); }
-if (args.includes('--version')) { process.stdout.write('agy 1.2.13\\n'); process.exit(0); }
+if (args.includes('--version')) { process.stdout.write('agy 1.5.25\\n'); process.exit(0); }
 process.stdout.write('reply:agy:full-ok');
 `);
   const ws = mkdtempSync(join(tmpdir(), 'agy-guard-full-ws-'));
@@ -169,7 +169,7 @@ test('validateClaudeReviewSupport requires the two new flags; none must be prove
   const withGuard = `${withoutGuard} --disable-slash-commands --permission-prompts none`;
   assert.equal(validateClaudeReviewSupport(withGuard), true);
 
-  // F3: the real 2.1.283 help wraps the value description onto a later line;
+  // F3: the real 2.1.332 help wraps the value description onto a later line;
   // adjacency must tolerate whitespace/newlines within a bounded window.
   const wrapped = `${withoutGuard} --disable-slash-commands --permission-prompts <target>\n    Who answers permission prompts with --print: host | none`;
   assert.equal(validateClaudeReviewSupport(wrapped), true);
@@ -192,6 +192,37 @@ test('validateClaudeReviewSupport requires the two new flags; none must be prove
   const unrelatedNone = `--log-level <level> (choices: "debug", "info", "none")\n${withoutGuard} --disable-slash-commands --permission-prompts <target> host`;
   assert.throws(
     () => validateClaudeReviewSupport(unrelatedNone),
+    (err) => {
+      assert.equal(err.code, 'PROVIDER_CAPABILITY_DRIFT');
+      assert.deepEqual(err.details.missing, ['none']);
+      return true;
+    },
+  );
+
+  // Verbatim wrapped `--permission-prompts <target>` block from Claude Code 2.1.332 --help
+  // (plus rejection when `--other-flag` on the following line carries `"none"`).
+  const claude21332Block = [
+    withoutGuard,
+    '--disable-slash-commands',
+    '  --permission-prompts <target>         Who answers permission prompts with',
+    '                                        --print: "host" (the SDK host or',
+    '                                        --permission-prompt-tool) or "none"',
+    '                                        (nobody: anything that would prompt is',
+    '                                        denied automatically; the permission',
+    '                                        mode still decides everything else)',
+    '                                        (choices: "host", "none", default:',
+    '                                        "host")',
+  ].join('\n');
+  assert.equal(validateClaudeReviewSupport(claude21332Block), true);
+
+  const followingFlagNone = [
+    withoutGuard,
+    '--disable-slash-commands',
+    '  --permission-prompts <target>         host only',
+    '  --other-flag <mode>                   (choices: "none")',
+  ].join('\n');
+  assert.throws(
+    () => validateClaudeReviewSupport(followingFlagNone),
     (err) => {
       assert.equal(err.code, 'PROVIDER_CAPABILITY_DRIFT');
       assert.deepEqual(err.details.missing, ['none']);
@@ -223,7 +254,7 @@ if (args.includes('--help')) {
   process.stdout.write('-p --permission-mode --tools --disallowedTools --safe-mode --no-chrome --output-format json stream-json --verbose --no-session-persistence --resume --model --effort\\n');
   process.exit(0);
 }
-if (args.includes('--version')) { process.stdout.write('claude 2.1.283\\n'); process.exit(0); }
+if (args.includes('--version')) { process.stdout.write('claude 2.1.332\\n'); process.exit(0); }
 appendFileSync(${JSON.stringify(marker)}, 'invoked\\n');
 process.stdout.write(JSON.stringify({ result: 'should-not-run' }));
 `);
@@ -256,7 +287,7 @@ if (args.includes('--help')) {
   process.stdout.write('-p --tools --safe-mode --no-chrome --output-format json --no-session-persistence\\n');
   process.exit(0);
 }
-if (args.includes('--version')) { process.stdout.write('claude 2.1.283\\n'); process.exit(0); }
+if (args.includes('--version')) { process.stdout.write('claude 2.1.332\\n'); process.exit(0); }
 appendFileSync(${JSON.stringify(marker)}, 'invoked\\n');
 process.stdout.write(JSON.stringify({ result: 'should-not-run' }));
 `);
@@ -296,7 +327,7 @@ test('F2: full-access claude generate does not probe --help (full passthrough un
 import { appendFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 if (args.includes('--help')) { appendFileSync(${JSON.stringify(helpMarker)}, 'help\\n'); process.exit(1); }
-if (args.includes('--version')) { process.stdout.write('claude 2.1.283\\n'); process.exit(0); }
+if (args.includes('--version')) { process.stdout.write('claude 2.1.332\\n'); process.exit(0); }
 process.stdout.write(JSON.stringify({ result: 'full-ok' }));
 `);
   const ws = mkdtempSync(join(tmpdir(), 'claude-guard-full-ws-'));

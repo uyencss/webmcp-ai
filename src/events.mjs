@@ -195,6 +195,69 @@ function classifyTextLine(line) {
   return { state: 'working', summary: summarize(line) };
 }
 
+export function classifyAgyEvent(event) {
+  const kind = typeof event?.event === 'string' ? event.event : '';
+  if (kind === 'init') {
+    return { state: 'researching', summary: summarize(event.conversation_id ? `conversation ${event.conversation_id}` : 'session initialized') };
+  }
+  if (kind === 'step_update') {
+    if (event.tool_info && typeof event.tool_info === 'object') {
+      const name = event.tool_info.name || event.tool_info.tool || 'tool';
+      const cmd = event.tool_info.parameters?.command || event.tool_info.command || '';
+      const desc = cmd ? `${name}: ${cmd}` : `tool: ${name}`;
+      return { state: TEST_TOOL_PATTERN.test(desc) ? 'testing' : 'editing', summary: summarize(desc) };
+    }
+    if (event.subagent_info && typeof event.subagent_info === 'object') {
+      return { state: 'researching', summary: summarize(event.subagent_info.role || event.subagent_info.conversation_id || 'subagent') };
+    }
+    const stepType = typeof event.step_type === 'string' ? event.step_type.toLowerCase() : '';
+    if (/plan/.test(stepType)) return { state: 'planning', summary: summarize(event.step_type) };
+    if (/think|reason|text|message|response/.test(stepType)) {
+      return { state: 'researching', summary: summarize(event.text || event.step_type) };
+    }
+    return { state: 'working', summary: summarize(event.step_type || `step ${event.step ?? ''}`.trim()) };
+  }
+  if (kind === 'result') {
+    const res = event.result && typeof event.result === 'object' ? event.result : null;
+    if (res?.status === 'SUCCESS' && !res?.finished_reason) {
+      return { state: 'verifying', summary: 'turn completed' };
+    }
+    return { state: 'blocked', summary: summarize(res?.finished_reason || res?.status || 'result failed') };
+  }
+  return classifyJsonEvent(event);
+}
+
+export function classifyClaudeEvent(event) {
+  const type = typeof event?.type === 'string' ? event.type : '';
+  if (type === 'system') {
+    return { state: 'researching', summary: summarize(event.session_id ? `session ${event.session_id}` : (event.subtype || 'system')) };
+  }
+  if (type === 'assistant' && Array.isArray(event.message?.content)) {
+    const toolBlock = event.message.content.find((b) => b && b.type === 'tool_use');
+    if (toolBlock) {
+      const name = toolBlock.name || 'tool';
+      const cmd = toolBlock.input?.command || '';
+      const desc = cmd ? `${name}: ${cmd}` : `tool: ${name}`;
+      return { state: TEST_TOOL_PATTERN.test(desc) ? 'testing' : 'editing', summary: summarize(desc) };
+    }
+    const textBlock = event.message.content.find((b) => b && (b.type === 'text' || b.type === 'thinking'));
+    if (textBlock) {
+      return { state: 'researching', summary: summarize(textBlock.text || textBlock.thinking || 'assistant') };
+    }
+    return { state: 'working', summary: 'assistant' };
+  }
+  if (type === 'user' && Array.isArray(event.message?.content)) {
+    return { state: 'working', summary: 'tool result' };
+  }
+  if (type === 'result') {
+    if (event.is_error === true) {
+      return { state: 'blocked', summary: summarize(event.subtype || 'result error') };
+    }
+    return { state: 'verifying', summary: summarize(event.subtype || 'turn completed') };
+  }
+  return classifyJsonEvent(event);
+}
+
 export function classifyProviderLine(provider, line) {
   const text = String(line ?? '').trim();
   if (!text) return null;
@@ -207,9 +270,9 @@ export function classifyProviderLine(provider, line) {
     }
   }
   if (parsed && typeof parsed === 'object') {
-    if (provider === 'codex') {
-      return classifyCodexEvent(parsed);
-    }
+    if (provider === 'codex') return classifyCodexEvent(parsed);
+    if (provider === 'agy') return classifyAgyEvent(parsed);
+    if (provider === 'claude') return classifyClaudeEvent(parsed);
     return classifyJsonEvent(parsed);
   }
   return classifyTextLine(text);

@@ -47,7 +47,7 @@ test('1. planProviderInstall local returns 4 pinned providers, no mutations, no 
   writeExecutable(fakeClaude, `#!/usr/bin/env node
 import { appendFileSync } from 'node:fs';
 if (process.argv.includes('--version')) {
-  process.stdout.write('2.1.283 (Claude Code)\\n');
+  process.stdout.write('2.1.332 (Claude Code)\\n');
   process.exit(0);
 }
 appendFileSync(${JSON.stringify(markerPath)}, JSON.stringify(process.argv.slice(2)) + '\\n');
@@ -78,10 +78,10 @@ process.exit(0);
   assert.equal(plan.providers.length, 4);
 
   const byId = Object.fromEntries(plan.providers.map((p) => [p.id, p]));
-  assert.equal(byId.claude.version, '2.1.283');
+  assert.equal(byId.claude.version, '2.1.332');
   assert.equal(byId.opencode.version, '2.0.18');
   assert.equal(byId.codex.version, '0.157.1');
-  assert.equal(byId.agy.version, '1.2.13');
+  assert.equal(byId.agy.version, '1.5.25');
 
   assert.equal(existsSync(markerPath), false, 'plan must never spawn update commands');
 });
@@ -190,14 +190,14 @@ process.exit(0);
   const runs = readFileSync(marker, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   assert.deepEqual(runs[0], ['update']);
 
-  // Successful update case: fake writes state file during update, then --version returns 2.1.283
+  // Successful update case: fake writes state file during update, then --version returns 2.1.332
   const stateFile = join(tmp, 'claude-updated.state');
   const fakeClaudeSuccess = join(tmp, 'fake-claude-success.mjs');
   writeExecutable(fakeClaudeSuccess, `#!/usr/bin/env node
 import { existsSync, writeFileSync } from 'node:fs';
 if (process.argv.includes('--version')) {
   if (existsSync(${JSON.stringify(stateFile)})) {
-    process.stdout.write('2.1.283 (Claude Code)\\n');
+    process.stdout.write('2.1.332 (Claude Code)\\n');
   } else {
     process.stdout.write('2.1.279 (Claude Code)\\n');
   }
@@ -220,7 +220,7 @@ process.exit(0);
   const claudeSuccess = receiptSuccess.providers.find((p) => p.id === 'claude');
   assert.equal(claudeSuccess.state, 'match');
   assert.equal(claudeSuccess.action, 'updated');
-  assert.equal(claudeSuccess.installedVersion, '2.1.283');
+  assert.equal(claudeSuccess.installedVersion, '2.1.332');
 });
 
 test('6. receipt security hygiene: no auth:true, auth:not-assessed, canary:not-run per-provider, no tmpdir path', async (t) => {
@@ -627,7 +627,7 @@ function writeFakeSsh(dir) {
 const args = process.argv.slice(2);
 const last = args[args.length - 1];
 if (process.env.FAKE_SSH_EXIT_CODE) { process.exit(Number(process.env.FAKE_SSH_EXIT_CODE)); }
-if (last === '--version') { process.stdout.write((process.env.FAKE_SSH_VERSION || '2.1.283 (Claude Code)') + '\\n'); process.exit(0); }
+if (last === '--version') { process.stdout.write((process.env.FAKE_SSH_VERSION || '2.1.332 (Claude Code)') + '\\n'); process.exit(0); }
 if (last === '--help') { process.stdout.write('--disable-slash-commands --permission-prompts none\\n'); process.exit(0); }
 process.exit(1);
 `);
@@ -709,8 +709,8 @@ test('18. readBackProviderInstall host m1 returns a bounded SSH-probed per-provi
   assert.equal(rb.providers.length, 1);
   const entry = rb.providers[0];
   assert.equal(entry.id, 'claude');
-  assert.equal(entry.pinnedVersion, '2.1.283');
-  assert.equal(entry.installedVersion, '2.1.283');
+  assert.equal(entry.pinnedVersion, '2.1.332');
+  assert.equal(entry.installedVersion, '2.1.332');
   assert.equal(entry.state, 'match');
   assert.equal(entry.transport, 'ssh');
   assert.equal(entry.host, 'm1');

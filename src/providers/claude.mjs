@@ -42,7 +42,7 @@ export const CLAUDE_REVIEW_ARGS = Object.freeze({
 // headless print session, and --permission-prompts none (review lane only;
 // exact literal 'none') pins who answers a permission prompt so a bounded
 // reviewer never blocks on host input. Verified present in the installed
-// `claude --help` (2.1.283) via validateClaudeReviewSupport before spawn.
+// `claude --help` (2.1.332) via validateClaudeReviewSupport before spawn.
 
 function helpContainsToken(helpText, token) {
   const escaped = String(token).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -52,11 +52,11 @@ function helpContainsToken(helpText, token) {
 // The literal 'none' independently matching anywhere in a large --help
 // output is too loose (the word can appear in an unrelated flag's
 // description) and too strict as a substring check (it doesn't prove *this*
-// 'none' answers --permission-prompts). Instead, require a bounded/token
-// 'none' within a window after each --permission-prompts occurrence. The
-// window tolerates the installed 2.1.283 CLI wrapping the value description
-// onto a later line (e.g. "--permission-prompts <target>\n  ... host | none").
-const PERMISSION_PROMPTS_NONE_WINDOW_CHARS = 240;
+// 'none' within a window after each --permission-prompts occurrence, stopping
+// before the next CLI option header so an unrelated following flag's choices
+// never satisfy it. The window tolerates the installed 2.1.332 CLI wrapping
+// the value description onto later lines (up to ~350 chars).
+const PERMISSION_PROMPTS_NONE_WINDOW_CHARS = 400;
 const PERMISSION_PROMPTS_FLAG_PATTERN = /--permission-prompts/g;
 const BOUNDED_NONE_PATTERN = /(?:^|[\s,=<>()[\]"'])none(?=$|[\s,=<>()[\]"'])/;
 
@@ -67,7 +67,9 @@ function helpProvesPermissionPromptsNone(helpText) {
   while ((match = flagPattern.exec(text)) !== null) {
     const windowStart = match.index + match[0].length;
     const window = text.slice(windowStart, windowStart + PERMISSION_PROMPTS_NONE_WINDOW_CHARS);
-    if (BOUNDED_NONE_PATTERN.test(window)) return true;
+    const nextFlagAt = window.search(/\r?\n[ \t]{0,4}--?[A-Za-z]/);
+    const bounded = nextFlagAt >= 0 ? window.slice(0, nextFlagAt) : window;
+    if (BOUNDED_NONE_PATTERN.test(bounded)) return true;
   }
   return false;
 }
@@ -125,7 +127,7 @@ export const claudeProvider = {
     modelDiscovery: false,
     toolPolicies: ['provider-default'],
     printModeGuards: ['--disable-slash-commands'],
-    // Verified via `claude --help` (2.1.283): --effort accepts exactly this
+    // Verified via `claude --help` (2.1.332): --effort accepts exactly this
     // closed set. Provider-level layer only; codex/opencode omit this field
     // because neither CLI documents a closed set (see model-capabilities.mjs
     // PROVIDER_EFFORT and effortRejection).
@@ -280,8 +282,20 @@ export const claudeProvider = {
   parseOutput({ stdout }) {
     const trimmed = stdout.trim();
     // Single-blob `json` fast path.
+    let parsed;
     try {
-      const parsed = JSON.parse(trimmed);
+      parsed = JSON.parse(trimmed);
+    } catch {
+      parsed = undefined;
+      // Fall through to NDJSON stream-json handling below.
+    }
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      if (parsed.is_error === true) {
+        throw new AiCliError('PROVIDER_EXIT_ERROR', 'Claude json result reported is_error', {
+          retryable: true,
+          details: { provider: 'claude', subtype: typeof parsed.subtype === 'string' ? parsed.subtype : null },
+        });
+      }
       const structured = parsed.structured_output ?? null;
       const rawText = parsed.result ?? parsed.response ?? parsed.text ?? structured ?? '';
       return {
@@ -289,8 +303,6 @@ export const claudeProvider = {
         structured,
         sessionId: parsed.session_id ? String(parsed.session_id) : null,
       };
-    } catch {
-      // Fall through to NDJSON stream-json handling below.
     }
     // Native `stream-json --verbose` NDJSON: scan lines for the final result
     // payload. Each line is an independent JSON event; the last event
@@ -298,6 +310,7 @@ export const claudeProvider = {
     let text = '';
     let structured = null;
     let sessionId = null;
+    let lastResultEvent = null;
     for (const line of trimmed.split(/\r?\n/)) {
       const t = line.trim();
       if (!t) continue;
@@ -310,6 +323,7 @@ export const claudeProvider = {
       if (event && typeof event === 'object') {
         if (event.session_id) sessionId = String(event.session_id);
         if (event.sessionID) sessionId = String(event.sessionID);
+        if (event.type === 'result') lastResultEvent = event;
         const candidate = event.result ?? event.response ?? event.text ?? event.structured_output ?? null;
         if (typeof candidate === 'string' && candidate.trim()) text = candidate.trim();
         else if (candidate !== null && candidate !== undefined && typeof candidate === 'object') {
@@ -319,6 +333,12 @@ export const claudeProvider = {
         }
         if (event.structured_output !== undefined && event.structured_output !== null) structured = event.structured_output;
       }
+    }
+    if (lastResultEvent?.is_error === true) {
+      throw new AiCliError('PROVIDER_EXIT_ERROR', 'Claude stream-json result reported is_error', {
+        retryable: true,
+        details: { provider: 'claude', subtype: typeof lastResultEvent.subtype === 'string' ? lastResultEvent.subtype : null },
+      });
     }
     if (text) return { text, structured, sessionId };
     return { text: trimmed, structured: null, sessionId };

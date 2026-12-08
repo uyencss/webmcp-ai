@@ -60,16 +60,25 @@ export function classifyProviderExit({ stdout, stderr, exitCode, exitSignal }) {
   }
   // AGY rejects a malformed --json-schema file before spawn with exit 1 and
   // a stable stderr message (canary 2026-09-29 on AGY 1.2.13: "Error:
-  // invalid --json-schema: schema is not valid JSON: ..."). Not retryable;
-  // details stay bounded (never echo the raw stderr, which could carry a
-  // path or schema fragment).
-  if (/invalid --json-schema/.test(text)) {
+  // invalid --json-schema: schema is not valid JSON: ..."); Claude Code
+  // 2.1.332 emits "Error: --json-schema is not valid JSON: ...". Not
+  // retryable; details stay bounded (never echo raw stderr, which could
+  // carry a path or schema fragment).
+  if (/invalid --json-schema|--json-schema is not valid json/.test(text)) {
     return new AiCliError('PROVIDER_SCHEMA_INVALID', 'Provider rejected --json-schema as invalid', {
       retryable: false,
       details,
     });
   }
-  if (/\b(quota|credit|credits|usage limit|billing limit|insufficient credits|out of credits|resource exhausted)\b/.test(text)
+  // AGY 1.5.x exits with code 3 and prints `[agy] print timeout after ...`
+  // / `"finished_reason":"print_timeout"` when `--print-timeout` expires.
+  if (/\[agy\]\s+print timeout after\b|"finished_reason"\s*:\s*"print_timeout"/.test(text)) {
+    return new AiCliError('PROVIDER_TIMEOUT', 'Provider print timeout expired', {
+      retryable: true,
+      details,
+    });
+  }
+  if (/\b(quota|credit|credits|usage limit|billing limit|insufficient credits|out of credits|resource exhausted|resource_exhausted)\b/.test(text)
     || /\b429\b/.test(text) && /\b(quota|credit|usage)\b/.test(text)) {
     return new AiCliError('PROVIDER_QUOTA_EXHAUSTED', 'Provider quota or credits are exhausted', {
       retryable: false,

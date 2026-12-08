@@ -115,7 +115,7 @@ test('generate dry-run rejects a known unsupported --effort before spawn', () =>
 });
 
 test('describeProviderEffort exposes the closed set only for agy/claude', () => {
-  assert.deepEqual(describeProviderEffort('agy'), { values: ['low', 'medium', 'high', 'max'] });
+  assert.deepEqual(describeProviderEffort('agy'), { values: ['low', 'medium', 'high', 'xhigh', 'max'] });
   assert.deepEqual(describeProviderEffort('claude'), { values: ['low', 'medium', 'high', 'xhigh', 'max'] });
   assert.equal(describeProviderEffort('codex'), null);
   assert.equal(describeProviderEffort('opencode'), null);
@@ -125,8 +125,9 @@ test('describeProviderEffort exposes the closed set only for agy/claude', () => 
 test('effortRejection layers a provider-level closed set under the model-level override', () => {
   // Layer 2 (provider): a value outside the provider's documented set fails
   // even for a model with no per-model evidence at all.
-  assert.deepEqual(effortRejection({ providerId: 'agy', modelId: null, effort: 'xhigh' }), {
-    allowedEfforts: ['low', 'medium', 'high', 'max'], note: null,
+  assert.equal(effortRejection({ providerId: 'agy', modelId: null, effort: 'xhigh' }), null);
+  assert.deepEqual(effortRejection({ providerId: 'agy', modelId: null, effort: 'none' }), {
+    allowedEfforts: ['low', 'medium', 'high', 'xhigh', 'max'], note: null,
   });
   assert.equal(effortRejection({ providerId: 'agy', modelId: null, effort: 'max' }), null);
   assert.equal(effortRejection({ providerId: 'claude', modelId: null, effort: 'xhigh' }), null);
@@ -150,10 +151,14 @@ test('generate dry-run enforces the agy/claude provider-level effort closed set 
   try {
     assert.throws(
       () => describeGenerateDryRun({
-        provider: 'agy', prompt: 'x', effort: 'xhigh', workspace, env: {},
+        provider: 'agy', prompt: 'x', effort: 'none', workspace, env: {},
       }),
       (error) => error.code === 'UNSUPPORTED_EFFORT' && error.details.provider === 'agy',
     );
+    const agyXhigh = describeGenerateDryRun({
+      provider: 'agy', prompt: 'x', effort: 'xhigh', workspace, env: {},
+    });
+    assert.equal(agyXhigh.dryRun, true);
     const agyMax = describeGenerateDryRun({
       provider: 'agy', prompt: 'x', effort: 'max', workspace, env: {},
     });
@@ -181,14 +186,14 @@ test('providers list and models inspect expose provider-level effort values for 
   const providers = run(['providers', 'list', '--json']);
   assert.equal(providers.status, 0, providers.stderr);
   const list = JSON.parse(providers.stdout).providers;
-  assert.deepEqual(list.find((p) => p.id === 'agy').capabilities.effort, { values: ['low', 'medium', 'high', 'max'] });
+  assert.deepEqual(list.find((p) => p.id === 'agy').capabilities.effort, { values: ['low', 'medium', 'high', 'xhigh', 'max'] });
   assert.deepEqual(list.find((p) => p.id === 'claude').capabilities.effort, { values: ['low', 'medium', 'high', 'xhigh', 'max'] });
   assert.equal(list.find((p) => p.id === 'codex').capabilities.effort, undefined);
   assert.equal(list.find((p) => p.id === 'opencode').capabilities.effort, undefined);
 
   const inspect = run(['models', 'inspect', '--provider', 'agy', '--json']);
   assert.equal(inspect.status, 0, inspect.stderr);
-  assert.deepEqual(JSON.parse(inspect.stdout).capabilities.effort, { values: ['low', 'medium', 'high', 'max'] });
+  assert.deepEqual(JSON.parse(inspect.stdout).capabilities.effort, { values: ['low', 'medium', 'high', 'xhigh', 'max'] });
 });
 
 test('models inspect exposes the per-model surface', () => {

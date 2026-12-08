@@ -19,7 +19,7 @@ const GENERATE_INPUT_SCHEMA = {
     schema: { type: ['object', 'null'] },
     sessionId: { type: ['string', 'null'] },
     sessionAction: { enum: ['resume', 'fork', null] },
-    agentMode: { enum: ['plan', 'accept-edits', null] },
+    agentMode: { enum: ['plan', 'accept-edits', 'auto', null] },
     agent: { type: ['string', 'null'] },
     toolPolicy: { enum: ['provider-default', 'compose-only', null] },
     accessProfile: { enum: ['provider-default', 'compose-only', 'review-readonly', 'bounded-edit', 'gateway-tool', 'full', null] },

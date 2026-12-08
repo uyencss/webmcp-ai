@@ -130,11 +130,14 @@ while writing the full answer under its brain directory. Pass
 full text; the envelope then carries `artifacts` (`name`/`bytes`/`digest`, no
 machine path) and `artifactsResolved`.
 
-AGY (1.2.13+) supports structured output: pass `--schema <path>` and AGY adds
+AGY (1.2.13+, pinned `1.5.25`) supports structured output: pass `--schema <path>` and AGY adds
 `--output-format json --json-schema <file>` (or, on the stream lane, just
 `--json-schema`) natively. A missing `structured_output` in the response when
 a schema was requested is a typed `PROVIDER_STRUCTURED_OUTPUT_MISSING`
-failure, not a silent success.
+failure, not a silent success. Both AGY (`1.5.25`) and Claude Code (`2.1.332`)
+support `--effort` in `low|medium|high|xhigh|max` (tier-encoded AGY models
+such as `gemini-4-hydrogen-high` or `gemini-4-neon-high` continue to reject
+`--effort` via per-model overrides).
 
 A concurrent `--provider opencode` run can hit the shared SQLite database with
 `database is locked`. The wrapper classifies this as retryable
@@ -381,7 +384,7 @@ webmcp-ai providers install --host orbit --plan --json
 webmcp-ai providers install --host m1 --plan --json
 ```
 
-- **Version pins**: pinned to active runtime measurements (Claude `2.1.283`, OpenCode `2.0.18`, Codex `0.157.1`, AGY `1.2.13`). Missing pins fail with `PROVIDER_PIN_MISSING`.
+- **Version pins**: pinned to active runtime measurements (Claude `2.1.332`, OpenCode `2.0.18`, Codex `0.157.1`, AGY `1.5.25`). Missing pins fail with `PROVIDER_PIN_MISSING`.
 - **ORBIT host**: host-scoped plan and read-only inspection only (`authorized: false`). Apply requires explicit owner authorization per host and throws `HOST_SCOPE_NOT_AUTHORIZED` (M3 not authorized).
 - **m1 host (remote Claude over SSH)**: an operator-declared remote Claude host (SSH alias `mac-pro14`), resolved and probed through `src/remote.mjs` (bounded, read-only `--version`/`--help` over `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes ...`). `plan`/`read-back` report `state: match|drift|missing|unreachable` and never fall back to a local binary; a probe or config failure resolves to `unreachable` rather than throwing. `apply` has no mutation path over SSH and always throws typed `REMOTE_INSTALL_UNSUPPORTED` (`exitCode: 3`). Override the declared host fields with `WEBMCP_AI_CLAUDE_SSH_ALIAS`, `WEBMCP_AI_CLAUDE_REMOTE_BIN`, `WEBMCP_AI_CLAUDE_REMOTE_WORKER`, `WEBMCP_AI_CLAUDE_REMOTE_WORKSPACE` (strictly validated; invalid values fail with typed `CLAUDE_REMOTE_CONFIG_INVALID` and never echo the raw value).
 - **Separation of concerns**: 5 separate layers (binary, model, auth, canary, skill). Installer never performs login, credential extraction, or auth copy. Receipts record package, version, and action; `auth` (`not-assessed`) and `canary` (`not-run`) remain strictly separated from installation receipts.
@@ -415,7 +418,7 @@ Status: `declared; live canary pending`
 
 - **Configuration integrity**: Operator overrides are strictly validated before any SSH invocation. Paths containing shell metacharacters, whitespace, null bytes, or `..` path traversal segments fail closed with typed `CLAUDE_REMOTE_CONFIG_INVALID` (`exitCode: 2`). Error messages and details report only the invalid field name, never echoing raw paths or usernames.
 - **Fail-closed transport**: If the remote host is unreachable (SSH connection refused, key mismatch, DNS failure, timeout, non-zero SSH exit), execution fails immediately with typed `CLAUDE_REMOTE_UNREACHABLE` (`exitCode: 2`). The wrapper **never falls back silently to a local Claude binary**.
-- **Version pin enforcement**: Remote Claude CLI version is probed before execution; any drift from the pinned version (`2.1.283`) fails closed with typed `CLAUDE_REMOTE_VERSION_DRIFT`.
+- **Version pin enforcement**: Remote Claude CLI version is probed before execution; any drift from the pinned version (`2.1.332`) fails closed with typed `CLAUDE_REMOTE_VERSION_DRIFT`.
 - **Worker protocol enforcement**: The remote worker validates every argument against a strict allowlist. Disallowed flags (e.g. `--dangerously-skip-permissions`) cause the worker to reject the request with exit code 64, mapped to typed `CLAUDE_REMOTE_WORKER_ERROR`.
 
 ### Workspace mapping & fingerprint verification

@@ -29,9 +29,9 @@ const PROVIDER_SURFACE = Object.freeze({
 // neither CLI documents a closed set, so the per-model MODEL_OVERRIDES table
 // below remains the sole authority for those providers.
 const PROVIDER_EFFORT = Object.freeze({
-  // Verified via `agy --help` (1.2.13, canary 2026-09-29).
-  agy: { values: ['low', 'medium', 'high', 'max'] },
-  // Verified via `claude --help` (2.1.283).
+  // Verified via `agy --help` (1.5.25).
+  agy: { values: ['low', 'medium', 'high', 'xhigh', 'max'] },
+  // Verified via `claude --help` (2.1.332).
   claude: { values: ['low', 'medium', 'high', 'xhigh', 'max'] },
 });
 

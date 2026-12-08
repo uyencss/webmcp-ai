@@ -87,3 +87,24 @@ test('process runner preserves structured provider no-route failures without lea
       && !JSON.stringify(error).includes('Model unavailable'),
   );
 });
+
+test('process runner classifies Claude 2.1.332 invalid schema and AGY 1.5.25 print timeout / RESOURCE_EXHAUSTED exits', async () => {
+  await assert.rejects(
+    runProcess(process.execPath, ['-e', "process.stderr.write('Error: --json-schema is not valid JSON: JSON Parse error'); process.exit(1)"], {
+      timeoutMs: 1000,
+    }),
+    (error) => error.code === 'PROVIDER_SCHEMA_INVALID' && error.retryable === false,
+  );
+  await assert.rejects(
+    runProcess(process.execPath, ['-e', "process.stderr.write('[agy] print timeout after 10s\\n'); process.exit(3)"], {
+      timeoutMs: 1000,
+    }),
+    (error) => error.code === 'PROVIDER_TIMEOUT' && error.retryable === true && error.details.exitCode === 3,
+  );
+  await assert.rejects(
+    runProcess(process.execPath, ['-e', "process.stderr.write('AGY_ERROR: {\"status\":\"RESOURCE_EXHAUSTED\"}\\n'); process.exit(3)"], {
+      timeoutMs: 1000,
+    }),
+    (error) => error.code === 'PROVIDER_QUOTA_EXHAUSTED' && error.retryable === false && error.details.exitCode === 3,
+  );
+});

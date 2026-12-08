@@ -36,7 +36,7 @@ if (process.env.FAKE_SSH_EXIT_CODE) {
   process.exit(Number(process.env.FAKE_SSH_EXIT_CODE));
 }
 if (last === '--version') {
-  process.stdout.write((process.env.FAKE_SSH_VERSION || '2.1.283 (Claude Code)') + '\\n');
+  process.stdout.write((process.env.FAKE_SSH_VERSION || '2.1.332 (Claude Code)') + '\\n');
   process.exit(0);
 }
 if (last === '--help') {
@@ -277,7 +277,7 @@ test('probeRemoteClaude succeeds and returns version + helpText via a fake ssh b
   const env = { ...process.env, WEBMCP_AI_SSH_BIN: fakeSsh };
   const result = await probeRemoteClaude({ hostId: 'm1', env, timeoutMs: GENEROUS_PROBE_TIMEOUT_MS });
   assert.equal(result.available, true);
-  assert.match(result.version, /2\.1\.283/);
+  assert.match(result.version, /2\.1\.332/);
   assert.match(result.helpText, /--disable-slash-commands/);
 });
 
@@ -341,14 +341,14 @@ test('readRemoteClaudeState never throws: match/drift/missing/unreachable', asyn
   const fakeSsh = writeFakeSsh(dir);
 
   const matched = await readRemoteClaudeState({
-    hostId: 'm1', env: { ...process.env, WEBMCP_AI_SSH_BIN: fakeSsh }, pin: '2.1.283', timeoutMs: GENEROUS_PROBE_TIMEOUT_MS,
+    hostId: 'm1', env: { ...process.env, WEBMCP_AI_SSH_BIN: fakeSsh }, pin: '2.1.332', timeoutMs: GENEROUS_PROBE_TIMEOUT_MS,
   });
-  assert.deepEqual(matched, { state: 'match', installedVersion: '2.1.283', transport: 'ssh' });
+  assert.deepEqual(matched, { state: 'match', installedVersion: '2.1.332', transport: 'ssh' });
 
   const drifted = await readRemoteClaudeState({
     hostId: 'm1',
     env: { ...process.env, WEBMCP_AI_SSH_BIN: fakeSsh, FAKE_SSH_VERSION: '2.1.200 (Claude Code)' },
-    pin: '2.1.283',
+    pin: '2.1.332',
     timeoutMs: GENEROUS_PROBE_TIMEOUT_MS,
   });
   assert.equal(drifted.state, 'drift');
@@ -358,7 +358,7 @@ test('readRemoteClaudeState never throws: match/drift/missing/unreachable', asyn
   const unreachable = await readRemoteClaudeState({
     hostId: 'm1',
     env: { ...process.env, WEBMCP_AI_SSH_BIN: fakeSsh, FAKE_SSH_EXIT_CODE: '255' },
-    pin: '2.1.283',
+    pin: '2.1.332',
     timeoutMs: GENEROUS_PROBE_TIMEOUT_MS,
   });
   assert.deepEqual(unreachable, { state: 'unreachable', installedVersion: null, transport: 'ssh' });
@@ -368,7 +368,7 @@ test('readRemoteClaudeState never throws: match/drift/missing/unreachable', asyn
   const configInvalid = await readRemoteClaudeState({
     hostId: 'm1',
     env: { ...process.env, WEBMCP_AI_SSH_BIN: fakeSsh, WEBMCP_AI_CLAUDE_SSH_ALIAS: 'bad host with spaces' },
-    pin: '2.1.283',
+    pin: '2.1.332',
     timeoutMs: GENEROUS_PROBE_TIMEOUT_MS,
   });
   assert.deepEqual(configInvalid, { state: 'unreachable', installedVersion: null, transport: 'ssh' });
@@ -399,7 +399,7 @@ test('readRemoteClaudeState resolves state missing when the probed version has n
   const missing = await readRemoteClaudeState({
     hostId: 'm1',
     env: { ...process.env, WEBMCP_AI_SSH_BIN: fakeSsh, FAKE_SSH_VERSION: 'unknown build, no version token here' },
-    pin: '2.1.283',
+    pin: '2.1.332',
     timeoutMs: GENEROUS_PROBE_TIMEOUT_MS,
   });
   assert.deepEqual(missing, { state: 'missing', installedVersion: null, transport: 'ssh' });

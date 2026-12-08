@@ -42,7 +42,7 @@ function writeFakeClaudeWithMarker(path, markerPath) {
 import { writeFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 if (args.includes('--version') || args.includes('-v')) {
-  process.stdout.write('claude-cli 2.1.283\\n');
+  process.stdout.write('claude-cli 2.1.332\\n');
   process.exit(0);
 }
 if (args.includes('--help')) {
@@ -80,8 +80,8 @@ test('1. Happy-path generate over ssh returns response and transport metadata', 
     WEBMCP_AI_CLAUDE_REMOTE_WORKSPACE: repoDir,
     WEBMCP_AI_CLAUDE_REMOTE_MAP: `${repoDir}=${repoDir}`,
     FAKE_PROVIDER: 'claude',
-    FAKE_VERSION: '2.1.283',
-    FAKE_SSH_VERSION: '2.1.283 (Claude Code)',
+    FAKE_VERSION: '2.1.332',
+    FAKE_SSH_VERSION: '2.1.332 (Claude Code)',
   };
 
   const res = await generate(
@@ -121,8 +121,8 @@ test('2. Review lane over remote validates help probe and returns ssh transport'
     WEBMCP_AI_CLAUDE_REMOTE_WORKSPACE: repoDir,
     WEBMCP_AI_CLAUDE_REMOTE_MAP: `${repoDir}=${repoDir}`,
     FAKE_PROVIDER: 'claude',
-    FAKE_VERSION: '2.1.283',
-    FAKE_SSH_VERSION: '2.1.283 (Claude Code)',
+    FAKE_VERSION: '2.1.332',
+    FAKE_SSH_VERSION: '2.1.332 (Claude Code)',
     FAKE_REPLY: validReviewResult,
   };
 
@@ -169,7 +169,7 @@ test('3. Workspace mismatch throws CLAUDE_REMOTE_WORKSPACE_MISMATCH and proves n
     WEBMCP_AI_CLAUDE_REMOTE_WORKER: WORKER_BIN,
     WEBMCP_AI_CLAUDE_REMOTE_WORKSPACE: remoteRepo,
     WEBMCP_AI_CLAUDE_REMOTE_MAP: `${localRepo}=${remoteRepo}`,
-    FAKE_SSH_VERSION: '2.1.283 (Claude Code)',
+    FAKE_SSH_VERSION: '2.1.332 (Claude Code)',
   };
 
   await assert.rejects(
@@ -252,8 +252,8 @@ test('5. Remote timeout results in typed PROVIDER_TIMEOUT with ssh transport det
     WEBMCP_AI_CLAUDE_REMOTE_WORKSPACE: repoDir,
     WEBMCP_AI_CLAUDE_REMOTE_MAP: `${repoDir}=${repoDir}`,
     FAKE_PROVIDER: 'claude',
-    FAKE_VERSION: '2.1.283',
-    FAKE_SSH_VERSION: '2.1.283 (Claude Code)',
+    FAKE_VERSION: '2.1.332',
+    FAKE_SSH_VERSION: '2.1.332 (Claude Code)',
     FAKE_DELAY_MS: '2000',
   };
 
@@ -291,8 +291,8 @@ test('6. AbortSignal aborts remote invocation and kills process', async (t) => {
     WEBMCP_AI_CLAUDE_REMOTE_WORKSPACE: repoDir,
     WEBMCP_AI_CLAUDE_REMOTE_MAP: `${repoDir}=${repoDir}`,
     FAKE_PROVIDER: 'claude',
-    FAKE_VERSION: '2.1.283',
-    FAKE_SSH_VERSION: '2.1.283 (Claude Code)',
+    FAKE_VERSION: '2.1.332',
+    FAKE_SSH_VERSION: '2.1.332 (Claude Code)',
     FAKE_DELAY_MS: '5000',
   };
 
@@ -372,8 +372,8 @@ test('7. Injection attempts fail closed with bounded errors', async (t) => {
     WEBMCP_AI_CLAUDE_REMOTE_WORKSPACE: repoDir,
     WEBMCP_AI_CLAUDE_REMOTE_MAP: `${repoDir}=${repoDir}`,
     FAKE_PROVIDER: 'claude',
-    FAKE_VERSION: '2.1.283',
-    FAKE_SSH_VERSION: '2.1.283 (Claude Code)',
+    FAKE_VERSION: '2.1.332',
+    FAKE_SSH_VERSION: '2.1.332 (Claude Code)',
   };
 
   const res = await generate({ provider: 'claude', prompt: complexPrompt, workspace: repoDir, env: goodEnv });
@@ -439,8 +439,8 @@ test('9. Compose mode over remote operates without workspace requirement and cle
     WEBMCP_AI_CLAUDE_REMOTE_BIN: FAKE_CLAUDE_BIN,
     WEBMCP_AI_CLAUDE_REMOTE_WORKER: WORKER_BIN,
     FAKE_PROVIDER: 'claude',
-    FAKE_VERSION: '2.1.283',
-    FAKE_SSH_VERSION: '2.1.283 (Claude Code)',
+    FAKE_VERSION: '2.1.332',
+    FAKE_SSH_VERSION: '2.1.332 (Claude Code)',
   };
 
   const res = await generate({

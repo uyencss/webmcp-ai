@@ -128,14 +128,14 @@ const localClaude = Object.freeze({
   id: 'claude',
   bin: 'claude',
   env: 'CLAUDE_BIN',
-  version: '2.1.283',
+  version: '2.1.332',
   source: 'native-installer',
   installKind: 'self-update',
   updateArgs: Object.freeze(['update']),
   installable: true,
   pinDigest: computePinDigest({
     id: 'claude',
-    version: '2.1.283',
+    version: '2.1.332',
     source: 'native-installer',
     updateArgs: ['update'],
     installable: true,
@@ -181,13 +181,13 @@ const localAgy = Object.freeze({
   id: 'agy',
   bin: 'agy',
   env: 'AGY_BIN',
-  version: '1.2.13',
+  version: '1.5.25',
   source: 'system',
   installable: false,
   note: 'provider-not-install-target',
   pinDigest: computePinDigest({
     id: 'agy',
-    version: '1.2.13',
+    version: '1.5.25',
     source: 'system',
     updateArgs: [],
     installable: false,
@@ -238,14 +238,14 @@ const orbitProviders = Object.freeze(orbitProvidersList);
 const m1Claude = Object.freeze({
   id: 'claude',
   bin: 'claude',
-  version: '2.1.283',
+  version: '2.1.332',
   source: 'native-installer',
   installable: false,
   remote: true,
   note: 'remote host m1; read-back requires SSH',
   pinDigest: computePinDigest({
     id: 'claude',
-    version: '2.1.283',
+    version: '2.1.332',
     source: 'native-installer',
     updateArgs: [],
     installable: false,
@@ -282,7 +282,7 @@ const m1Host = Object.freeze({
 
 const manifestBase = {
   schema: 'webmcp-ai-provider-install-manifest/1',
-  updated: '2026-10-07',
+  updated: '2026-12-08',
   hashAlgorithm: 'sha256',
   pinDigestAlgorithm: 'sha256',
   hosts: Object.freeze({

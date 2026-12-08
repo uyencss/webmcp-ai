@@ -34,9 +34,9 @@ if (args.includes('--help')) {
       : 'opencode run --format json --agent build --dir /ws --model sonnet --variant effort --session --fork';
     process.stdout.write(`${help}\n`);
   } else if (provider === 'agy') {
-    process.stdout.write('--sandbox --mode --print-timeout --agent --model --effort --conversation --disable-slash-commands\n');
+    process.stdout.write('--sandbox --mode --print-timeout --agent --model --effort --conversation --resume --disable-slash-commands --input-format --output-format --json-schema --settings\n');
   } else {
-    process.stdout.write('-p --permission-mode --tools --disallowedTools --safe-mode --no-chrome --output-format json stream-json --verbose --no-session-persistence --disable-slash-commands --permission-prompts none --resume --fork-session --model --effort\n');
+    process.stdout.write('-p --permission-mode --tools --disallowedTools --safe-mode --no-chrome --output-format json stream-json --verbose --no-session-persistence --disable-slash-commands --permission-prompts none --resume --fork-session --model --effort --json-schema\n');
   }
   process.exit(0);
 }

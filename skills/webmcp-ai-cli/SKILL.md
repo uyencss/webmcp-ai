@@ -71,7 +71,7 @@ webmcp-ai generate \
   --json
 ```
 
-For structured output, pass a JSON Schema file with `--schema`. AGY 1.2.13
+For structured output, pass a JSON Schema file with `--schema`. AGY (1.2.13+, pinned `1.5.25`)
 supports it natively (`--output-format json --json-schema <file>`, or just
 `--json-schema` on its stream-json lane for a prompt above 128 KiB); opencode
 still does not expose structured output.
@@ -290,9 +290,9 @@ Bảng tra cứu cú pháp gọi 1-shot headless và quy tắc trích xuất cho
 | Provider | Model Chủ Lực | CLI Command (Headless 1-Shot) | Input Prompt | Trích Xuất Kết Quả | Lưu Ý Sống Còn |
 |---|---|---|---|---|---|
 | **Codex** | `gpt-6.1-sol`<br>`gpt-5.6-luna` | `codex exec --model <m> --sandbox read-only --ephemeral --skip-git-repo-check -c model_reasoning_effort=high -c approval_policy=never --output-last-message <f.md> - < <prompt>` | Stdin + `-` | File `<f.md>` (văn bản sạch) | **BẮT BUỘC** `--skip-git-repo-check` trên Codex 0.155.0+. Thiếu `-` ở cuối sẽ bị treo prompt. |
-| **Claude** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude -p --model <m> --effort high --output-format json --restricted < <prompt> > out.json` | Stdin `< prompt` | JSON `.result` | **BẮT BUỘC** `-p` để tránh interactive TUI. `--restricted` tắt tools can thiệp shell/code. |
+| **Claude** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude -p --model <m> --effort high --output-format json --restricted < <prompt> > out.json` | Stdin `< prompt` | JSON `.result` | **BẮT BUỘC** `-p` để tránh interactive TUI. `--restricted` tắt tools can thiệp shell/code. Hỗ trợ alias `fable`, `opus`, `sonnet` (`2.1.332`). |
 | **OpenCode** | `opencode/deepseek-v4.1-flash-free`<br>`opencode/glm-5.3-flash-free`<br>`opencode/muse-spark-1.3` | `opencode run --standalone --format json --agent plan --model <m> < <prompt> > out.json` | Stdin `< prompt` hoặc đối số chuỗi | Stdout text hoặc JSON | Dùng `--agent-mode plan` / `review` với model `opencode/*-free` (không dùng `--tool-policy compose-only` vì `opencode.ai/zen` từ chối payload rỗng tools). Dùng `9router/deepseek-v4.1-flash` hoặc `9router/glm-5.3-flash` nếu cần `compose-only`. |
-| **AGY** | `gemini-4-hydrogen-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-high` | `node "$AI_CLI" generate --provider agy --model <m> --prompt "..." --json` | `--prompt` hoặc stdin | JSON `response.text` | Model kèm suffix tier (`gemini-4-hydrogen-{low,medium,high,xhigh}`, `claude-opus-5-5-high`, `claude-sonnet-5-5-medium`) chọn mức suy luận qua tên model và không nhận `--effort`. |
+| **AGY** | `gemini-4-hydrogen-high`<br>`gemini-4-neon-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-high` | `node "$AI_CLI" generate --provider agy --model <m> --prompt "..." --json` | `--prompt` hoặc stdin | JSON `response.text` | AGY `1.5.25` hỗ trợ `--effort low\|medium\|high\|xhigh\|max`. Model kèm suffix tier (`gemini-4-hydrogen-{low,medium,high,xhigh}`, `gemini-4-neon-{low,medium,high,xhigh}`, `claude-opus-5-5-high`, `claude-sonnet-5-5-medium`) chọn mức suy luận qua tên model và không nhận `--effort`. |
 | **WebMCP AI** | Mọi model trên | `node "$AI_CLI" generate --provider <p> --model <m> --prompt-file <f> --json` | `--prompt-file` | JSON `response.text` | Wrapper thống nhất tự động cô lập workspace, chuẩn hóa `error.code` (không sync credentials — installer không login/copy auth). |
 
 ### 2. Mẫu Lệnh Headless 1-Shot Chi Tiết
@@ -312,9 +312,9 @@ codex exec \
 ```
 - Phản hồi hoàn chỉnh được ghi vào `--output-last-message`; stdout chứa stream JSONL.
 
-#### B. Claude Code CLI (Native)
+#### B. Claude Code CLI (Native, v2.1.332)
 ```bash
-# Model: claude-opus-5-5 (alias opus) hoặc claude-sonnet-4-6
+# Model: claude-opus-5-5 (alias opus), claude-sonnet-4-6 (alias sonnet), hoặc alias fable
 claude -p \
   --model claude-opus-5-5 \
   --effort high \
@@ -322,7 +322,8 @@ claude -p \
   --restricted \
   < "/path/to/prompt.txt" > "/path/to/out.json" 2> "/path/to/stderr.log"
 ```
-- Đọc nội dung phản hồi tại thuộc tính `.result` trong JSON; kiểm tra `.is_error`.
+- Đọc nội dung phản hồi tại thuộc tính `.result` trong JSON; kiểm tra `.is_error` (wrapper `parseOutput` tự fail nếu `is_error: true`).
+- Wrapper review lane dùng `--permission-mode dontAsk --tools Read,Glob,Grep --disallowedTools Edit,Write,NotebookEdit --safe-mode --no-chrome --disable-slash-commands --permission-prompts none --no-session-persistence`.
 
 #### C. OpenCode CLI v2 (Native)
 ```bash
@@ -378,7 +379,7 @@ webmcp-ai providers install --apply [--execute] [--receipt <path>] --json
 webmcp-ai providers install --host orbit --plan --json
 ```
 
-- **Version pins**: pinned to active runtime measurements (Claude `2.1.283`, OpenCode `2.0.18`, Codex `0.157.1`, AGY `1.2.13`). Missing pins fail with `PROVIDER_PIN_MISSING`.
+- **Version pins**: pinned to active runtime measurements (Claude `2.1.332`, OpenCode `2.0.18`, Codex `0.157.1`, AGY `1.5.25`). Missing pins fail with `PROVIDER_PIN_MISSING`.
 - **ORBIT host**: host-scoped plan and read-only inspection only (`authorized: false`). Apply requires explicit owner authorization per host and throws `HOST_SCOPE_NOT_AUTHORIZED` (M3 not authorized).
 - **Separation of concerns**: 5 separate layers (binary, model, auth, canary, skill). Installer never performs login, credential extraction, or auth copy. Receipts record package, version, and action; `auth` (`not-assessed`) and `canary` (`not-run`) remain strictly separated from installation receipts.
 
@@ -398,7 +399,7 @@ WEBMCP_AI_CLAUDE_HOST=m1 webmcp-ai generate \
 
 - **Host selector**: `WEBMCP_AI_CLAUDE_HOST=m1` routes execution to the declared `m1` host (`mac-pro14` via SSH). Unset or `local` defaults to local Claude. Unknown hosts fail closed with `CLAUDE_REMOTE_CONFIG_INVALID`.
 - **Operator overrides**: `WEBMCP_AI_CLAUDE_SSH_ALIAS`, `WEBMCP_AI_CLAUDE_REMOTE_BIN`, `WEBMCP_AI_CLAUDE_REMOTE_WORKER`, `WEBMCP_AI_CLAUDE_REMOTE_WORKSPACE`, `WEBMCP_AI_CLAUDE_REMOTE_MAP`.
-- **Fail-closed semantics**: Remote unreachable fails closed with `CLAUDE_REMOTE_UNREACHABLE` (`exitCode: 2`); never falls back silently to local Claude binary. Version drift from `2.1.283` raises `CLAUDE_REMOTE_VERSION_DRIFT`. Disallowed flags raise `CLAUDE_REMOTE_WORKER_ERROR`.
+- **Fail-closed semantics**: Remote unreachable fails closed with `CLAUDE_REMOTE_UNREACHABLE` (`exitCode: 2`); never falls back silently to local Claude binary. Version drift from `2.1.332` raises `CLAUDE_REMOTE_VERSION_DRIFT`. Disallowed flags raise `CLAUDE_REMOTE_WORKER_ERROR`.
 - **Workspace mapping & fingerprint verification**: Local workspaces map via longest-prefix matching. On `review` and `implement`, git fingerprints (`HEAD`, tree, status, diff, untracked digest) must match byte-for-byte; divergence fails closed with `CLAUDE_REMOTE_WORKSPACE_MISMATCH` and the remote model is never spawned. `compose` runs in an isolated remote temp directory.
 - **No credential transfer**: Authentication stays local to the remote machine; tokens, passwords, and Vault secrets are never transferred over SSH.
 

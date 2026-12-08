@@ -122,6 +122,17 @@ const CLAUDE_REVIEW_LIMITATIONS = Object.freeze([
   'Managed or enterprise settings may override command-line grants; reviewer flags are requested, not guaranteed.',
 ]);
 
+const CLAUDE_REVIEW_MAPPING_FLAGS = Object.freeze([
+  '--permission-mode dontAsk',
+  '--tools Read,Glob,Grep',
+  '--disallowedTools Edit,Write,NotebookEdit',
+  '--safe-mode',
+  '--no-chrome',
+  '--disable-slash-commands',
+  '--permission-prompts none',
+  '--no-session-persistence',
+]);
+
 // Provider version output is untrusted process output. Keep only one bounded,
 // printable line and redact path/secret-shaped material before it enters the
 // inspection envelope. This is deliberately narrower than the ordinary
@@ -701,7 +712,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
               missing: ['reachable remote host'],
               limitations: [...CLAUDE_REVIEW_LIMITATIONS],
               mapping: {
-                flags: ['--permission-mode dontAsk', '--tools Read,Glob,Grep', '--disallowedTools Edit,Write,NotebookEdit', '--safe-mode', '--no-chrome', '--no-session-persistence'],
+                flags: [...CLAUDE_REVIEW_MAPPING_FLAGS],
               },
             }, json);
             return 0;
@@ -721,7 +732,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
               code: null, reason: null, missing: [],
               limitations: [...CLAUDE_REVIEW_LIMITATIONS],
               mapping: {
-                flags: ['--permission-mode dontAsk', '--tools Read,Glob,Grep', '--disallowedTools Edit,Write,NotebookEdit', '--safe-mode', '--no-chrome', '--no-session-persistence'],
+                flags: [...CLAUDE_REVIEW_MAPPING_FLAGS],
                 events: 'native stream-json --verbose only when events requested; review CLI disallows --stream/--events (explicit contract)',
               },
             }, json);
@@ -740,7 +751,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
               missing: drift.details?.missing ?? ['reviewer flags'],
               limitations: [...CLAUDE_REVIEW_LIMITATIONS],
               mapping: {
-                flags: ['--permission-mode dontAsk', '--tools Read,Glob,Grep', '--disallowedTools Edit,Write,NotebookEdit', '--safe-mode', '--no-chrome', '--no-session-persistence'],
+                flags: [...CLAUDE_REVIEW_MAPPING_FLAGS],
               },
             }, json);
             return 0;
@@ -761,7 +772,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
             missing: ['installed claude binary'],
             limitations: [...CLAUDE_REVIEW_LIMITATIONS],
             mapping: {
-              flags: ['--permission-mode dontAsk', '--tools Read,Glob,Grep', '--disallowedTools Edit,Write,NotebookEdit', '--safe-mode', '--no-chrome', '--no-session-persistence'],
+              flags: [...CLAUDE_REVIEW_MAPPING_FLAGS],
             },
           }, json);
           return 0;
@@ -791,7 +802,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
               missing: drift.details?.missing ?? ['reviewer flags'],
               limitations: [...CLAUDE_REVIEW_LIMITATIONS],
               mapping: {
-                flags: ['--permission-mode dontAsk', '--tools Read,Glob,Grep', '--disallowedTools Edit,Write,NotebookEdit', '--safe-mode', '--no-chrome', '--no-session-persistence'],
+                flags: [...CLAUDE_REVIEW_MAPPING_FLAGS],
               },
             }, json);
             return 0;
@@ -805,7 +816,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
             code: null, reason: null, missing: [],
             limitations: [...CLAUDE_REVIEW_LIMITATIONS],
             mapping: {
-              flags: ['--permission-mode dontAsk', '--tools Read,Glob,Grep', '--disallowedTools Edit,Write,NotebookEdit', '--safe-mode', '--no-chrome', '--no-session-persistence'],
+              flags: [...CLAUDE_REVIEW_MAPPING_FLAGS],
               events: 'native stream-json --verbose only when events requested; review CLI disallows --stream/--events (explicit contract)',
             },
           }, json);
@@ -823,7 +834,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
           missing: ['version-probed reviewer flags'],
           limitations: [...CLAUDE_REVIEW_LIMITATIONS],
           mapping: {
-            flags: ['--permission-mode dontAsk', '--tools Read,Glob,Grep', '--disallowedTools Edit,Write,NotebookEdit', '--safe-mode', '--no-chrome', '--no-session-persistence'],
+            flags: [...CLAUDE_REVIEW_MAPPING_FLAGS],
           },
         }, json);
         return 0;

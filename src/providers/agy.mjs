@@ -20,7 +20,7 @@ export const MAX_STREAM_PROMPT_BYTES = 4 * 1024 * 1024;
 // Print-mode guard: every bounded (non-full) AGY lane disables slash-command
 // expansion so a prompt cannot trigger interactive-only skill behavior in a
 // headless print session. Verified present in the installed `agy --help`
-// (1.2.13) via validateAgyBoundedSupport before spawn.
+// (1.5.25) via validateAgyBoundedSupport before spawn.
 export const AGY_BOUNDED_REQUIRED_FLAGS = Object.freeze(['--disable-slash-commands']);
 
 function helpContainsToken(helpText, token) {
@@ -66,12 +66,45 @@ function installComposeOnlyGuard(workspace) {
 }
 
 // Envelope shape returned by `--output-format json` (single blob, canary
-// 2026-09-29 on AGY 1.2.13): { conversation_id, status, response,
-// duration_seconds, num_turns, structured_output?, json_schema?, usage }.
+// 2026-09-29 on AGY 1.2.13; `finished_reason` added in 1.5.x):
+// { conversation_id, status, response, duration_seconds, num_turns,
+// structured_output?, json_schema?, finished_reason?, usage }.
 // `requireStructured` is true only when the caller supplied request.schema:
 // AGY coerces impossible schema constraints rather than erroring, so a
 // missing structured_output with a requested schema is a provider defect,
 // not a caller error.
+function assertAgyEnvelopeComplete(envelope, laneLabel) {
+  const finishedReason = typeof envelope.finished_reason === 'string' ? envelope.finished_reason : null;
+  if (finishedReason === 'print_timeout') {
+    throw new AiCliError('PROVIDER_TIMEOUT', 'AGY turn ended early due to print_timeout', {
+      retryable: true,
+      details: { provider: 'agy', finishedReason },
+    });
+  }
+  if (finishedReason === 'interrupted') {
+    throw new AiCliError('PROVIDER_ABORTED', 'AGY turn was interrupted', {
+      retryable: true,
+      details: { provider: 'agy', finishedReason },
+    });
+  }
+  if (envelope.status !== 'SUCCESS') {
+    throw new AiCliError('PROVIDER_EXIT_ERROR', `AGY ${laneLabel} result status was ${envelope.status ?? 'unknown'}`, {
+      retryable: true,
+      details: {
+        provider: 'agy',
+        status: envelope.status ?? null,
+        ...(finishedReason ? { finishedReason } : {}),
+      },
+    });
+  }
+  if (finishedReason === 'error') {
+    throw new AiCliError('PROVIDER_EXIT_ERROR', `AGY ${laneLabel} result finished_reason was error`, {
+      retryable: true,
+      details: { provider: 'agy', status: envelope.status ?? null, finishedReason },
+    });
+  }
+}
+
 function agyEnvelopeResult(envelope, { requireStructured }) {
   const structured = envelope.structured_output ?? null;
   if (requireStructured && (structured === null || structured === undefined)) {
@@ -103,12 +136,12 @@ export const agyProvider = {
     modelDiscovery: true,
     toolPolicies: ['provider-default', 'compose-only'],
     printModeGuards: ['--disable-slash-commands'],
-    // Verified on the installed `agy --help` (1.2.13, canary 2026-09-29):
+    // Verified on the installed `agy --help` (1.5.25):
     // --effort accepts exactly this closed set. Provider-level layer; the
     // per-model MODEL_OVERRIDES table in model-capabilities.mjs remains the
     // model-specific evidence layer and still wins when a model is
     // positively known to reject --effort entirely.
-    effort: { values: ['low', 'medium', 'high', 'max'] },
+    effort: { values: ['low', 'medium', 'high', 'xhigh', 'max'] },
     structuredOutputProbe: { verifiedOn: '2026-09-29', cli: '1.2.13', method: 'canary' },
     // Machine-readable mirror of the gates below: legacy generate defaults to
     // plan and honors accept-edits and auto (auto requires --full / accessProfile: 'full');
@@ -292,15 +325,11 @@ export const agyProvider = {
       // Not a single JSON blob; fall through to NDJSON / plain-text handling.
     }
     if (singleBlob && typeof singleBlob === 'object' && !Array.isArray(singleBlob) && typeof singleBlob.status === 'string') {
-      // Outside the try/catch above: a typed error thrown by agyEnvelopeResult
-      // (e.g. PROVIDER_STRUCTURED_OUTPUT_MISSING) must propagate, never be
+      // Outside the try/catch above: a typed error thrown by
+      // assertAgyEnvelopeComplete or agyEnvelopeResult (e.g.
+      // PROVIDER_STRUCTURED_OUTPUT_MISSING) must propagate, never be
       // swallowed as if this were a JSON.parse failure.
-      if (singleBlob.status !== 'SUCCESS') {
-        throw new AiCliError('PROVIDER_EXIT_ERROR', `AGY json result status was ${singleBlob.status}`, {
-          retryable: true,
-          details: { provider: 'agy', status: singleBlob.status },
-        });
-      }
+      assertAgyEnvelopeComplete(singleBlob, 'json');
       return agyEnvelopeResult(singleBlob, { requireStructured });
     }
 
@@ -331,12 +360,7 @@ export const agyProvider = {
           details: { provider: 'agy', status: null },
         });
       }
-      if (lastResult.status !== 'SUCCESS') {
-        throw new AiCliError('PROVIDER_EXIT_ERROR', `AGY stream-json result status was ${lastResult.status ?? 'unknown'}`, {
-          retryable: true,
-          details: { provider: 'agy', status: lastResult.status ?? null },
-        });
-      }
+      assertAgyEnvelopeComplete(lastResult, 'stream-json');
       return agyEnvelopeResult(lastResult, { requireStructured });
     }
 

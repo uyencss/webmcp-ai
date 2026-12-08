@@ -609,7 +609,7 @@ export async function generate(input) {
       throw err;
     }
 
-    const expectedPin = env.WEBMCP_AI_CLAUDE_PIN || PROVIDER_INSTALL_MANIFEST.hosts?.[claudeHost]?.providers?.claude?.version || '2.1.283';
+    const expectedPin = env.WEBMCP_AI_CLAUDE_PIN || PROVIDER_INSTALL_MANIFEST.hosts?.[claudeHost]?.providers?.claude?.version || '2.1.332';
     const actualVersion = extractSemverToken(remoteProbe.version);
     const allowDrift = env.WEBMCP_AI_CLAUDE_ALLOW_DRIFT === '1' || env.WEBMCP_AI_CLAUDE_ALLOW_DRIFT === 'true';
     if (!actualVersion || (!versionMatchesPin(remoteProbe.version, expectedPin) && !allowDrift)) {
