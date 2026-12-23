@@ -443,7 +443,7 @@ export async function ensureAgyModelAvailable({ provider, model, env }) {
 
   throw new AiCliError(
     'MODEL_UNAVAILABLE',
-    `AGY model '${model}' is currently unavailable from the Antigravity backend. Claude 5.5 models are dynamic; check available models via 'agy models' or 'webmcp-ai models list --provider agy'.`,
+    `AGY model '${model}' is currently unavailable from the Antigravity backend. Claude 5.5/5.6 models are dynamic; check available models via 'agy models' or 'webmcp-ai models list --provider agy'.`,
     {
       exitCode: 2,
       details: {
@@ -844,7 +844,7 @@ export async function generate(input) {
     }
   }
 
-  // Dynamic model availability probe (e.g. AGY Claude 5.5 models)
+  // Dynamic model availability probe (e.g. AGY Claude 5.5/5.6 models)
   if (provider.id === 'agy' && request.model) {
     const described = describeModel('agy', request.model);
     if (described?.dynamicAvailability) {

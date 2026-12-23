@@ -10,10 +10,10 @@ Mục tiêu: Cung cấp lệnh headless 1-shot đã được kiểm chứng cho 
 | Provider | Model Chủ Lực | CLI Binary | Cờ Headless Bắt Buộc | Input Prompt | Trích Xuất Kết Quả | Lưu Ý Sống Còn |
 |---|---|---|---|---|---|---|
 | **Codex CLI** | `gpt-6.1-sol`<br>`gpt-5.6-luna` | `codex` | `exec --sandbox read-only --ephemeral --skip-git-repo-check -c approval_policy=never` | Stdin + dấu `-` cuối lệnh | `--output-last-message <f.md>` (hoặc parse stream JSONL) | **BẮT BUỘC** `--skip-git-repo-check` trên Codex 0.155.0+. Thiếu `-` ở cuối sẽ bị treo prompt. |
-| **Claude Code** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude` | `-p --output-format json --restricted` | `< prompt.txt` (stdin) | Thuộc tính `.result` trong stdout JSON | **BẮT BUỘC** `-p` để tránh mở UI TUI interactive. `--restricted` tắt tools can thiệp shell/code. Aliases: `fable`, `opus`, `sonnet` (`v2.1.332`). |
-| **Claude Code (Remote M1)** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude` (remote) | Qua SSH worker: `WEBMCP_AI_CLAUDE_HOST=m1` | Stdin `< prompt.txt` (qua JSON payload) | Thuộc tính `.result` trong response JSON | **Fail-closed**: Không fallback về local; git fingerprint verification trước khi spawn; không chuyển giao credentials. |
+| **Claude Code** | `claude-opus-5-6`<br>`claude-sonnet-5-6` | `claude` | `-p --output-format json --restricted` | `< prompt.txt` (stdin) | Thuộc tính `.result` trong stdout JSON | **BẮT BUỘC** `-p` để tránh mở UI TUI interactive. `--restricted` tắt tools can thiệp shell/code. Aliases: `opus`/`sonnet` và legacy `4.x` map về `5-6` (explicit `5-5` giữ nguyên); hỗ trợ thêm `fable` (`v2.1.332`). |
+| **Claude Code (Remote M1)** | `claude-opus-5-6`<br>`claude-sonnet-5-6` | `claude` (remote) | Qua SSH worker: `WEBMCP_AI_CLAUDE_HOST=m1` | Stdin `< prompt.txt` (qua JSON payload) | Thuộc tính `.result` trong response JSON | **Fail-closed**: Không fallback về local; git fingerprint verification trước khi spawn; không chuyển giao credentials. |
 | **OpenCode (v2)** | `opencode-go/deepseek-v4.1-flash`<br>`opencode-go/muse-spark-1.3-contributor` | `opencode` | `run --standalone` | Đối số chuỗi hoặc stdin `< prompt.txt` | Text trực tiếp trên stdout hoặc parse NDJSON | **KHÔNG** ép biến `OPENCODE_DB` sang file DB rỗng/chưa sync vì sẽ mất quyền subscription Go models. |
-| **Antigravity** | `gemini-4-hydrogen-high`<br>`gemini-4-neon-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-medium` | `agy` (hoặc wrapper) | `--agent-mode plan` (khi qua wrapper) | `-p "..."` hoặc stdin | `response.text` (hoặc brain artifact .md) | `agy 1.5.25` hỗ trợ `--effort low\|medium\|high\|xhigh\|max` và `-r`/`--resume` cho `--conversation`. Model kèm suffix tier (`gemini-4-*-{low,medium,high,xhigh}`, `claude-*-5-5-*`) không truyền `--effort`. **Dynamic model**: check `agy models` (wrapper tự validate). |
+| **Antigravity** | `gemini-4-hydrogen-high`<br>`gemini-4-neon-high`<br>`claude-sonnet-5-6-medium`<br>`claude-opus-5-6-medium` | `agy` (hoặc wrapper) | `--agent-mode plan` (khi qua wrapper) | `-p "..."` hoặc stdin | `response.text` (hoặc brain artifact .md) | `agy 1.5.25` hỗ trợ `--effort low\|medium\|high\|xhigh\|max` và `-r`/`--resume` cho `--conversation`. Model kèm suffix tier (`gemini-4-*-{low,medium,high,xhigh}`, `claude-*-5-{5,6}-*`) không truyền `--effort`. **Dynamic model**: check `agy models` (wrapper tự validate). |
 | **WebMCP AI** | Mọi model trên | `webmcp-ai` | `generate --json` | `--prompt "..."` hoặc `--prompt-file <path>` | Chuẩn JSON `{ ok: true, response: { text } }` | Wrapper thống nhất tự động cô lập workspace, chuẩn hóa mã lỗi `error.code`. |
 
 ---
@@ -50,7 +50,7 @@ Mục tiêu: Cung cấp lệnh headless 1-shot đã được kiểm chứng cho 
 - **Mẫu lệnh Headless 1-Shot**:
   ```bash
   claude -p \
-    --model claude-opus-5-5 \
+    --model claude-opus-5-6 \
     --effort high \
     --output-format json \
     --restricted \
@@ -140,10 +140,10 @@ Mục tiêu: Cung cấp lệnh headless 1-shot đã được kiểm chứng cho 
     --prompt-file "/path/to/prompt.txt" \
     --json > out.json
 
-  # 5. Gọi Claude Sonnet 5.5 / Opus 5.5 qua AGY (tự động check availability):
+  # 5. Gọi Claude Sonnet 5.6 / Opus 5.6 (hoặc 5.5) qua AGY (tự động check availability):
   node "$AI_CLI" generate \
     --provider agy \
-    --model claude-sonnet-5-5-medium \
+    --model claude-sonnet-5-6-medium \
     --prompt-file "/path/to/prompt.txt" \
     --json > out.json
   ```
@@ -157,10 +157,10 @@ Mục tiêu: Cung cấp lệnh headless 1-shot đã được kiểm chứng cho 
 ## 3. Checklist Preflight Cho Agent Trước Khi Dispatch Lệnh
 1. **Kiểm tra Quota**:
    - `node /Users/ttcenter/Desktop/VIBE_CODE/.agents/skills/ai-cli-usage/scripts/get-quotas.mjs --all --json`
-2. **Kiểm tra Dynamic Models (AGY Claude 5.5)**:
-   - Trước khi dispatch `claude-sonnet-5-5` hoặc `claude-opus-5-5`, verify availability bằng `webmcp-ai models list --provider agy` hoặc `agy models`. Model có thể tạm thời không khả dụng tùy backend Google/Antigravity.
+2. **Kiểm tra Dynamic Models (AGY Claude 5.5/5.6)**:
+   - Trước khi dispatch `claude-sonnet-5-6` / `claude-opus-5-6` (hoặc `5-5`), verify availability bằng `webmcp-ai models list --provider agy` hoặc `agy models`. Model có thể tạm thời không khả dụng tùy backend Google/Antigravity.
 3. **Quy tắc Fallback Model**:
-   - Codex 5h window = 0% $\rightarrow$ Route sang Mac M1 (SSH alias do operator tự khai báo, ví dụ `ssh mac-m1`; wrapper dùng alias khai báo `mac-pro14` cho host `m1`) hoặc chuyển Reviewer L2 sang Claude Opus 5.5 / DeepSeek v4.1 Flash.
+   - Codex 5h window = 0% $\rightarrow$ Route sang Mac M1 (SSH alias do operator tự khai báo, ví dụ `ssh mac-m1`; wrapper dùng alias khai báo `mac-pro14` cho host `m1`) hoặc chuyển Reviewer L2 sang Claude Opus 5.6 / DeepSeek v4.1 Flash.
    - Claude Weekly < 20% $\rightarrow$ Ưu tiên dùng AGY Claude hoặc AGY Gemini Flash để bảo vệ hạn ngạch Claude Code CLI.
 4. **Lineage Honesty**:
    - Ghi nhận đúng provider và model trong nhật ký / ledger; không ngụy tạo model hoặc đổi tên route.

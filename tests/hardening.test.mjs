@@ -435,6 +435,26 @@ test('AGY Claude 5.5 models: describeModel, effort requirements, and dry-run val
   assert.deepEqual(opusBase.effortValues, ['low', 'medium', 'high']);
   assert.equal(opusBase.dynamicAvailability, true);
 
+  for (const modelId of ['claude-opus-5-6', 'claude-sonnet-5-6']) {
+    const cc = describeModel('claude', modelId);
+    assert.equal(cc.known, true);
+    assert.equal(cc.supportsEffort, true);
+    assert.deepEqual(cc.effortValues, ['low', 'medium', 'high', 'xhigh', 'max']);
+
+    const agyBase = describeModel('agy', modelId);
+    assert.equal(agyBase.known, true);
+    assert.equal(agyBase.requiresEffort, true);
+    assert.equal(agyBase.dynamicAvailability, true);
+    assert.deepEqual(agyBase.effortValues, ['low', 'medium', 'high']);
+
+    for (const tier of ['low', 'medium', 'high']) {
+      const agyTier = describeModel('agy', `${modelId}-${tier}`);
+      assert.equal(agyTier.known, true);
+      assert.equal(agyTier.requiresEffort, false);
+      assert.equal(agyTier.dynamicAvailability, true);
+    }
+  }
+
   // Missing effort on base model triggers missingEffort
   const missingEffortReject = effortRejection({ providerId: 'agy', modelId: 'claude-sonnet-5-5', effort: null });
   assert.equal(missingEffortReject.missingEffort, true);

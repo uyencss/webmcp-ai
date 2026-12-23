@@ -657,42 +657,52 @@ test('AGY buildInvocation rejects sessionAction fork with typed UNSUPPORTED_CAPA
   );
 });
 
-test('normalizeClaudeModel normalizes legacy and hallucinated Claude Opus models to claude-opus-5-5', () => {
+test('normalizeClaudeModel normalizes bare aliases and legacy 4.x Claude Opus/Sonnet models to 5.6', () => {
   const cases = [
-    // Opus 4.x legacy/hallucinated variants
-    ['claude-opus-4-6', 'claude-opus-5-5'],
-    ['claude-opus-4-7', 'claude-opus-5-5'],
-    ['claude-opus-4-8', 'claude-opus-5-5'],
-    ['claude-opus-4-5', 'claude-opus-5-5'],
-    ['claude-opus-4', 'claude-opus-5-5'],
-    ['claude-opus-4-0', 'claude-opus-5-5'],
-    ['claude-opus-4.6', 'claude-opus-5-5'],
-    ['claude-opus-4-20250514', 'claude-opus-5-5'],
-    ['claude-opus-4-6-thinking', 'claude-opus-5-5'],
-    ['opus-4-6', 'claude-opus-5-5'],
-    ['opus-4-7', 'claude-opus-5-5'],
-    ['opus-4-8', 'claude-opus-5-5'],
-    ['opus-4', 'claude-opus-5-5'],
-    ['opus', 'claude-opus-5-5'],
-    ['claude-opus', 'claude-opus-5-5'],
+    // Opus 4.x legacy/hallucinated variants -> 5.6
+    ['claude-opus-4-6', 'claude-opus-5-6'],
+    ['claude-opus-4-7', 'claude-opus-5-6'],
+    ['claude-opus-4-8', 'claude-opus-5-6'],
+    ['claude-opus-4-5', 'claude-opus-5-6'],
+    ['claude-opus-4', 'claude-opus-5-6'],
+    ['claude-opus-4-0', 'claude-opus-5-6'],
+    ['claude-opus-4.6', 'claude-opus-5-6'],
+    ['claude-opus-4-20250514', 'claude-opus-5-6'],
+    ['claude-opus-4-6-thinking', 'claude-opus-5-6'],
+    ['opus-4-6', 'claude-opus-5-6'],
+    ['opus-4-7', 'claude-opus-5-6'],
+    ['opus-4-8', 'claude-opus-5-6'],
+    ['opus-4', 'claude-opus-5-6'],
+    ['opus', 'claude-opus-5-6'],
+    ['claude-opus', 'claude-opus-5-6'],
+    // Sonnet bare & 4.x legacy variants -> 5.6
+    ['sonnet', 'claude-sonnet-5-6'],
+    ['claude-sonnet', 'claude-sonnet-5-6'],
+    ['claude-sonnet-4-6', 'claude-sonnet-5-6'],
+    ['claude-sonnet-4-6-thinking', 'claude-sonnet-5-6'],
+    ['sonnet-4-6', 'claude-sonnet-5-6'],
     // With [1m] context suffix preserved
-    ['claude-opus-4-6[1m]', 'claude-opus-5-5[1m]'],
-    ['claude-opus-4-7[1m]', 'claude-opus-5-5[1m]'],
-    ['claude-opus-4-8[1m]', 'claude-opus-5-5[1m]'],
-    ['claude-opus-4-6[1M]', 'claude-opus-5-5[1m]'],
-    ['opus-4-6[1m]', 'claude-opus-5-5[1m]'],
-    ['opus[1m]', 'claude-opus-5-5[1m]'],
-    ['claude-opus[1m]', 'claude-opus-5-5[1m]'],
+    ['claude-opus-4-6[1m]', 'claude-opus-5-6[1m]'],
+    ['claude-opus-4-7[1m]', 'claude-opus-5-6[1m]'],
+    ['claude-opus-4-8[1m]', 'claude-opus-5-6[1m]'],
+    ['claude-opus-4-6[1M]', 'claude-opus-5-6[1m]'],
+    ['opus-4-6[1m]', 'claude-opus-5-6[1m]'],
+    ['opus[1m]', 'claude-opus-5-6[1m]'],
+    ['claude-opus[1m]', 'claude-opus-5-6[1m]'],
+    ['claude-sonnet-4-6[1m]', 'claude-sonnet-5-6[1m]'],
+    ['sonnet[1m]', 'claude-sonnet-5-6[1m]'],
     // Whitespace trimming
-    ['  claude-opus-4-6  ', 'claude-opus-5-5'],
-    ['  opus-4-7  ', 'claude-opus-5-5'],
-    // Canonical 5.5 and other models untouched
+    ['  claude-opus-4-6  ', 'claude-opus-5-6'],
+    ['  opus-4-7  ', 'claude-opus-5-6'],
+    ['  sonnet  ', 'claude-sonnet-5-6'],
+    // Explicit 5.5 / 5.6 IDs untouched
     ['claude-opus-5-5', 'claude-opus-5-5'],
     ['claude-opus-5-5[1m]', 'claude-opus-5-5[1m]'],
-    ['claude-sonnet-4-6', 'claude-sonnet-4-6'],
-    ['claude-sonnet-4-6-thinking', 'claude-sonnet-4-6-thinking'],
+    ['claude-opus-5-6', 'claude-opus-5-6'],
+    ['claude-opus-5-6[1m]', 'claude-opus-5-6[1m]'],
     ['claude-sonnet-5-5', 'claude-sonnet-5-5'],
-    ['sonnet', 'sonnet'],
+    ['claude-sonnet-5-6', 'claude-sonnet-5-6'],
+    ['claude-sonnet-5-6[1m]', 'claude-sonnet-5-6[1m]'],
     // Non-string / empty passthrough
     [null, null],
     [undefined, undefined],
@@ -709,8 +719,8 @@ test('normalizeClaudeModel normalizes legacy and hallucinated Claude Opus models
   }
 });
 
-test('Claude buildInvocation automatically rewrites legacy opus-4.x model IDs to claude-opus-5-5', () => {
-  const legacyModels = [
+test('Claude buildInvocation automatically rewrites bare and legacy 4.x opus/sonnet model IDs to 5.6', () => {
+  const legacyOpusModels = [
     'claude-opus-4-6',
     'claude-opus-4-7',
     'claude-opus-4-8',
@@ -722,7 +732,7 @@ test('Claude buildInvocation automatically rewrites legacy opus-4.x model IDs to
     'claude-opus',
   ];
 
-  for (const model of legacyModels) {
+  for (const model of legacyOpusModels) {
     const invocation = getProvider('claude').buildInvocation({
       prompt: 'test prompt',
       model,
@@ -732,8 +742,8 @@ test('Claude buildInvocation automatically rewrites legacy opus-4.x model IDs to
     const modelIdx = invocation.args.indexOf('--model');
     assert.equal(
       invocation.args[modelIdx + 1],
-      'claude-opus-5-5',
-      `expected --model claude-opus-5-5 for input ${model}`,
+      'claude-opus-5-6',
+      `expected --model claude-opus-5-6 for input ${model}`,
     );
   }
 
@@ -747,8 +757,8 @@ test('Claude buildInvocation automatically rewrites legacy opus-4.x model IDs to
     const modelIdx = invocation.args.indexOf('--model');
     assert.equal(
       invocation.args[modelIdx + 1],
-      'claude-opus-5-5[1m]',
-      `expected --model claude-opus-5-5[1m] for input ${model}`,
+      'claude-opus-5-6[1m]',
+      `expected --model claude-opus-5-6[1m] for input ${model}`,
     );
   }
 
@@ -763,22 +773,39 @@ test('Claude buildInvocation automatically rewrites legacy opus-4.x model IDs to
   const reviewModelIdx = reviewInvocation.args.indexOf('--model');
   assert.equal(
     reviewInvocation.args[reviewModelIdx + 1],
-    'claude-opus-5-5',
-    'expected review lane to normalize claude-opus-4-6 to claude-opus-5-5',
+    'claude-opus-5-6',
+    'expected review lane to normalize claude-opus-4-6 to claude-opus-5-6',
   );
 
-  // Non-opus model is preserved untouched
-  const sonnetInvocation = getProvider('claude').buildInvocation({
-    prompt: 'test prompt',
-    model: 'claude-sonnet-4-6',
-    timeoutMs: 1000,
-  });
-  const sonnetModelIdx = sonnetInvocation.args.indexOf('--model');
-  assert.equal(
-    sonnetInvocation.args[sonnetModelIdx + 1],
-    'claude-sonnet-4-6',
-    'expected non-opus model to be preserved',
-  );
+  // Bare and legacy 4.x sonnet models normalize to 5.6
+  for (const model of ['claude-sonnet-4-6', 'claude-sonnet-4-6-thinking', 'sonnet-4-6', 'sonnet', 'claude-sonnet']) {
+    const sonnetInvocation = getProvider('claude').buildInvocation({
+      prompt: 'test prompt',
+      model,
+      timeoutMs: 1000,
+    });
+    const sonnetModelIdx = sonnetInvocation.args.indexOf('--model');
+    assert.equal(
+      sonnetInvocation.args[sonnetModelIdx + 1],
+      'claude-sonnet-5-6',
+      `expected --model claude-sonnet-5-6 for input ${model}`,
+    );
+  }
+
+  // Explicit 5.5 models are preserved untouched
+  for (const model of ['claude-opus-5-5', 'claude-opus-5-5[1m]', 'claude-sonnet-5-5']) {
+    const explicitInvocation = getProvider('claude').buildInvocation({
+      prompt: 'test prompt',
+      model,
+      timeoutMs: 1000,
+    });
+    const explicitModelIdx = explicitInvocation.args.indexOf('--model');
+    assert.equal(
+      explicitInvocation.args[explicitModelIdx + 1],
+      model,
+      `expected explicit model ${model} to be preserved`,
+    );
+  }
 });
 
 test('AGY parseOutput classifies 1.5.x finished_reason values across json and stream-json lanes', () => {

@@ -4,6 +4,11 @@ All notable changes to `@gyga-browser/webmcp-ai` are documented here.
 
 ## Unreleased
 
+- Claude Sonnet 5.6 & Opus 5.6 alias and capability upgrade (`2026-12-23`):
+  - **Model normalization (`src/providers/claude.mjs`)**: bare `opus`/`sonnet` and legacy `4.x` aliases now normalize to `claude-opus-5-6` / `claude-sonnet-5-6` (preserving `[1m]` and leaving explicit `5.5`/`5.6` IDs untouched).
+  - **Capabilities & dynamic availability (`src/model-capabilities.mjs`, `src/client.mjs`)**: added `claude:claude-opus-5-6`, `claude:claude-sonnet-5-6`, `claude:claude-sonnet-5-5`, and `agy:claude-{opus,sonnet}-5-6[-low|-medium|-high]`; updated dynamic availability wording to `Claude 5.5/5.6`.
+  - **Tests & docs**: updated unit tests (`tests/providers.test.mjs`, `tests/hardening.test.mjs`, `tests/client.test.mjs`), `skills/webmcp-ai-cli/SKILL.md`, and `docs/references/native-cli-matrix.md`.
+
 - AGY (`1.5.25`) and Claude Code (`2.1.332`) CLI parity update (`2026-12-08`):
   - **Version pins (`src/providers/install.mjs`, `src/client.mjs`)**: bumped `localAgy` to `1.5.25` and `localClaude` / `m1Claude` to `2.1.332` (with recomputed `pinDigest` and remote fallback pin; `codex` and `opencode` pins left untouched).
   - **AGY adapter & capabilities (`src/providers/agy.mjs`, `src/model-capabilities.mjs`, `src/protocol.mjs`)**: expanded AGY `--effort` closed set to `['low', 'medium', 'high', 'xhigh', 'max']`, added `auto` to `tools describe` `agentMode` enum, and enforced AGY 1.5.x `finished_reason` handling (`print_timeout` → `PROVIDER_TIMEOUT`, `interrupted` → `PROVIDER_ABORTED`, `error` → `PROVIDER_EXIT_ERROR`) on both `json` and `stream-json` lanes.

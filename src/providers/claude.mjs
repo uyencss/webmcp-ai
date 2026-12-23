@@ -1,9 +1,10 @@
 import { AiCliError } from '../errors.mjs';
 
 /**
- * Normalizes legacy or hallucinated Claude Opus 4.x model identifiers to the
- * canonical Claude Opus 5.5 model ID (`claude-opus-5-5`). Preserves `[1m]` suffix
- * if present. Also normalizes bare `opus` / `claude-opus` to `claude-opus-5-5`.
+ * Normalizes bare aliases (`opus`/`sonnet`) and legacy 4.x model identifiers to
+ * canonical Claude Opus 5.6 (`claude-opus-5-6`) and Claude Sonnet 5.6
+ * (`claude-sonnet-5-6`), preserving optional `[1m]` suffix. Explicit 5.5/5.6 IDs
+ * pass through unchanged.
  *
  * @param {string|unknown} model
  * @returns {string|unknown}
@@ -15,12 +16,22 @@ export function normalizeClaudeModel(model) {
   const opusMatch = /^(?:claude-)?opus(\[1m\])?$/i.exec(trimmed);
   if (opusMatch) {
     const suffix = opusMatch[1] ? '[1m]' : '';
-    return `claude-opus-5-5${suffix}`;
+    return `claude-opus-5-6${suffix}`;
   }
-  const match = /^(?:claude-)?opus-4(?:[-.]\d+)*(?:-\d{8})?(?:-thinking)?(\[1m\])?$/i.exec(trimmed);
-  if (match) {
-    const suffix = match[1] ? '[1m]' : '';
-    return `claude-opus-5-5${suffix}`;
+  const opusLegacy = /^(?:claude-)?opus-4(?:[-.]\d+)*(?:-\d{8})?(?:-thinking)?(\[1m\])?$/i.exec(trimmed);
+  if (opusLegacy) {
+    const suffix = opusLegacy[1] ? '[1m]' : '';
+    return `claude-opus-5-6${suffix}`;
+  }
+  const sonnetMatch = /^(?:claude-)?sonnet(\[1m\])?$/i.exec(trimmed);
+  if (sonnetMatch) {
+    const suffix = sonnetMatch[1] ? '[1m]' : '';
+    return `claude-sonnet-5-6${suffix}`;
+  }
+  const sonnetLegacy = /^(?:claude-)?sonnet-4(?:[-.]\d+)*(?:-\d{8})?(?:-thinking)?(\[1m\])?$/i.exec(trimmed);
+  if (sonnetLegacy) {
+    const suffix = sonnetLegacy[1] ? '[1m]' : '';
+    return `claude-sonnet-5-6${suffix}`;
   }
   return trimmed;
 }

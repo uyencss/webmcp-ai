@@ -290,9 +290,9 @@ Bảng tra cứu cú pháp gọi 1-shot headless và quy tắc trích xuất cho
 | Provider | Model Chủ Lực | CLI Command (Headless 1-Shot) | Input Prompt | Trích Xuất Kết Quả | Lưu Ý Sống Còn |
 |---|---|---|---|---|---|
 | **Codex** | `gpt-6.1-sol`<br>`gpt-5.6-luna` | `codex exec --model <m> --sandbox read-only --ephemeral --skip-git-repo-check -c model_reasoning_effort=high -c approval_policy=never --output-last-message <f.md> - < <prompt>` | Stdin + `-` | File `<f.md>` (văn bản sạch) | **BẮT BUỘC** `--skip-git-repo-check` trên Codex 0.155.0+. Thiếu `-` ở cuối sẽ bị treo prompt. |
-| **Claude** | `claude-opus-5-5`<br>`claude-sonnet-4-6` | `claude -p --model <m> --effort high --output-format json --restricted < <prompt> > out.json` | Stdin `< prompt` | JSON `.result` | **BẮT BUỘC** `-p` để tránh interactive TUI. `--restricted` tắt tools can thiệp shell/code. Hỗ trợ alias `fable`, `opus`, `sonnet` (`2.1.332`). |
+| **Claude** | `claude-opus-5-6`<br>`claude-sonnet-5-6` | `claude -p --model <m> --effort high --output-format json --restricted < <prompt> > out.json` | Stdin `< prompt` | JSON `.result` | **BẮT BUỘC** `-p` để tránh interactive TUI. `--restricted` tắt tools can thiệp shell/code. Alias `opus`/`sonnet` và legacy `4.x` map về `claude-opus-5-6` / `claude-sonnet-5-6` (explicit `5.5` vẫn giữ nguyên); hỗ trợ thêm `fable` (`2.1.332`). |
 | **OpenCode** | `opencode/deepseek-v4.1-flash-free`<br>`opencode/glm-5.3-flash-free`<br>`opencode/muse-spark-1.3` | `opencode run --standalone --format json --agent plan --model <m> < <prompt> > out.json` | Stdin `< prompt` hoặc đối số chuỗi | Stdout text hoặc JSON | Dùng `--agent-mode plan` / `review` với model `opencode/*-free` (không dùng `--tool-policy compose-only` vì `opencode.ai/zen` từ chối payload rỗng tools). Dùng `9router/deepseek-v4.1-flash` hoặc `9router/glm-5.3-flash` nếu cần `compose-only`. |
-| **AGY** | `gemini-4-hydrogen-high`<br>`gemini-4-neon-high`<br>`claude-sonnet-5-5-medium`<br>`claude-opus-5-5-high` | `node "$AI_CLI" generate --provider agy --model <m> --prompt "..." --json` | `--prompt` hoặc stdin | JSON `response.text` | AGY `1.5.25` hỗ trợ `--effort low\|medium\|high\|xhigh\|max`. Model kèm suffix tier (`gemini-4-hydrogen-{low,medium,high,xhigh}`, `gemini-4-neon-{low,medium,high,xhigh}`, `claude-opus-5-5-high`, `claude-sonnet-5-5-medium`) chọn mức suy luận qua tên model và không nhận `--effort`. |
+| **AGY** | `gemini-4-hydrogen-high`<br>`gemini-4-neon-high`<br>`claude-sonnet-5-6-medium`<br>`claude-opus-5-6-high` | `node "$AI_CLI" generate --provider agy --model <m> --prompt "..." --json` | `--prompt` hoặc stdin | JSON `response.text` | AGY `1.5.25` hỗ trợ `--effort low\|medium\|high\|xhigh\|max`. Model kèm suffix tier (`gemini-4-hydrogen-{low,medium,high,xhigh}`, `gemini-4-neon-{low,medium,high,xhigh}`, `claude-opus-5-{5,6}-high`, `claude-sonnet-5-{5,6}-medium`) chọn mức suy luận qua tên model và không nhận `--effort`. |
 | **WebMCP AI** | Mọi model trên | `node "$AI_CLI" generate --provider <p> --model <m> --prompt-file <f> --json` | `--prompt-file` | JSON `response.text` | Wrapper thống nhất tự động cô lập workspace, chuẩn hóa `error.code` (không sync credentials — installer không login/copy auth). |
 
 ### 2. Mẫu Lệnh Headless 1-Shot Chi Tiết
@@ -314,9 +314,9 @@ codex exec \
 
 #### B. Claude Code CLI (Native, v2.1.332)
 ```bash
-# Model: claude-opus-5-5 (alias opus), claude-sonnet-4-6 (alias sonnet), hoặc alias fable
+# Model: claude-opus-5-6 (alias opus), claude-sonnet-5-6 (alias sonnet), hoặc alias fable (explicit 5.5 vẫn giữ nguyên)
 claude -p \
-  --model claude-opus-5-5 \
+  --model claude-opus-5-6 \
   --effort high \
   --output-format json \
   --restricted \
@@ -353,18 +353,18 @@ node "$AI_CLI" generate --provider codex --model gpt-6.1-sol --effort high --pro
 # Gemini 4 Hydrogen (AGY — suffix tier thay cho --effort):
 node "$AI_CLI" generate --provider agy --model gemini-4-hydrogen-high --prompt-file "/path/prompt.txt" --json
 
-# Claude Sonnet 5.5 / Opus 5.5 qua AGY (dùng suffix mức suy luận, không kèm --effort qua Bridge):
-node "$AI_CLI" generate --provider agy --model claude-sonnet-5-5-medium --prompt-file "/path/prompt.txt" --json
-node "$AI_CLI" generate --provider agy --model claude-opus-5-5-high --prompt-file "/path/prompt.txt" --json
+# Claude Sonnet 5.6 / Opus 5.6 (hoặc 5.5) qua AGY (dùng suffix mức suy luận, không kèm --effort qua Bridge):
+node "$AI_CLI" generate --provider agy --model claude-sonnet-5-6-medium --prompt-file "/path/prompt.txt" --json
+node "$AI_CLI" generate --provider agy --model claude-opus-5-6-high --prompt-file "/path/prompt.txt" --json
 ```
 
 ### 3. Preflight & Fallback Rules Cho Agent
 1. **Kiểm tra Quota**: `node $VIBE_CODE/.agents/skills/ai-cli-usage/scripts/get-quotas.mjs --all --json`
-2. **Kiểm tra Availability của Dynamic Models (AGY Claude 5.5)**:
-   - Chạy `node "$AI_CLI" models list --provider agy --json` hoặc `agy models` để kiểm tra các model Claude 5.5 có trong danh sách khả dụng hiện thời không.
-   - Nếu backend trả thiếu `claude-sonnet-5-5` hoặc `claude-opus-5-5`, fallback sang `gemini-4-hydrogen-high` hoặc Claude Code Native (`claude-sonnet-5-5`).
+2. **Kiểm tra Availability của Dynamic Models (AGY Claude 5.5/5.6)**:
+   - Chạy `node "$AI_CLI" models list --provider agy --json` hoặc `agy models` để kiểm tra các model Claude 5.5/5.6 có trong danh sách khả dụng hiện thời không.
+   - Nếu backend trả thiếu `claude-sonnet-5-6` / `claude-opus-5-6` (hoặc `5-5`), fallback sang `gemini-4-hydrogen-high` hoặc Claude Code Native (`claude-sonnet-5-6`).
 3. **Fallback khi hết Quota**:
-   - Codex ATLAS 5h = 0% $\rightarrow$ Route sang Mac M1 (SSH alias do operator tự khai báo, ví dụ `ssh mac-m1 'codex exec ...'` — khác với alias `mac-pro14` mà wrapper dùng cho host `m1`) hoặc đổi Reviewer L2 sang Claude Opus 5.5 / DeepSeek v4.1 Flash.
+   - Codex ATLAS 5h = 0% $\rightarrow$ Route sang Mac M1 (SSH alias do operator tự khai báo, ví dụ `ssh mac-m1 'codex exec ...'` — khác với alias `mac-pro14` mà wrapper dùng cho host `m1`) hoặc đổi Reviewer L2 sang Claude Opus 5.6 / DeepSeek v4.1 Flash.
    - Claude Weekly < 20% $\rightarrow$ Ưu tiên AGY Claude / Gemini Flash để bảo vệ quota Claude Code CLI.
 4. **Lineage Honesty**: Ghi đúng provider/model vào ledger; không ngụy tạo tên route.
 

@@ -70,6 +70,21 @@ const MODEL_OVERRIDES = Object.freeze({
     effortValues: ['low', 'medium', 'high', 'xhigh', 'max'],
     note: 'Claude Code Claude Opus 5.5',
   },
+  'claude:claude-opus-5-6': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'xhigh', 'max'],
+    note: 'Claude Code Claude Opus 5.6',
+  },
+  'claude:claude-sonnet-5-5': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'xhigh', 'max'],
+    note: 'Claude Code Claude Sonnet 5.5',
+  },
+  'claude:claude-sonnet-5-6': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'xhigh', 'max'],
+    note: 'Claude Code Claude Sonnet 5.6',
+  },
   'agy:claude-opus-5-5': {
     supportsEffort: true,
     effortValues: ['low', 'medium', 'high'],
@@ -95,6 +110,31 @@ const MODEL_OVERRIDES = Object.freeze({
     dynamicAvailability: true,
     note: 'AGY Claude Opus 5.5 (High). Dynamic model; check availability via agy models before dispatch',
   },
+  'agy:claude-opus-5-6': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high'],
+    requiresEffort: true,
+    dynamicAvailability: true,
+    note: 'AGY Claude Opus 5.6 requires --effort (low|medium|high). Dynamic model; check availability via agy models before dispatch',
+  },
+  'agy:claude-opus-5-6-low': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'max'],
+    dynamicAvailability: true,
+    note: 'AGY Claude Opus 5.6 (Low). Dynamic model; check availability via agy models before dispatch',
+  },
+  'agy:claude-opus-5-6-medium': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'max'],
+    dynamicAvailability: true,
+    note: 'AGY Claude Opus 5.6 (Medium). Dynamic model; check availability via agy models before dispatch',
+  },
+  'agy:claude-opus-5-6-high': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'max'],
+    dynamicAvailability: true,
+    note: 'AGY Claude Opus 5.6 (High). Dynamic model; check availability via agy models before dispatch',
+  },
   'agy:claude-sonnet-5-5': {
     supportsEffort: true,
     effortValues: ['low', 'medium', 'high'],
@@ -119,6 +159,31 @@ const MODEL_OVERRIDES = Object.freeze({
     effortValues: ['low', 'medium', 'high', 'max'],
     dynamicAvailability: true,
     note: 'AGY Claude Sonnet 5.5 (High). Dynamic model; check availability via agy models before dispatch',
+  },
+  'agy:claude-sonnet-5-6': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high'],
+    requiresEffort: true,
+    dynamicAvailability: true,
+    note: 'AGY Claude Sonnet 5.6 requires --effort (low|medium|high). Dynamic model; check availability via agy models before dispatch',
+  },
+  'agy:claude-sonnet-5-6-low': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'max'],
+    dynamicAvailability: true,
+    note: 'AGY Claude Sonnet 5.6 (Low). Dynamic model; check availability via agy models before dispatch',
+  },
+  'agy:claude-sonnet-5-6-medium': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'max'],
+    dynamicAvailability: true,
+    note: 'AGY Claude Sonnet 5.6 (Medium). Dynamic model; check availability via agy models before dispatch',
+  },
+  'agy:claude-sonnet-5-6-high': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'max'],
+    dynamicAvailability: true,
+    note: 'AGY Claude Sonnet 5.6 (High). Dynamic model; check availability via agy models before dispatch',
   },
   'opencode:opencode/deepseek-v4.1-flash-free': {
     supportsEffort: true,
