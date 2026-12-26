@@ -66,12 +66,12 @@ Prefer prompt files or JSON stdin so prompts do not enter shell history:
 ```bash
 webmcp-ai generate \
   --provider claude \
-  --model sonnet \
+  --model claude-sonnet-5-6 \
   --prompt-file ./prompt.md \
   --json
 ```
 
-For structured output, pass a JSON Schema file with `--schema`. AGY (1.2.13+, pinned `1.5.25`)
+For structured output, pass a JSON Schema file with `--schema`. AGY (1.2.13+, pinned `1.6.4`)
 supports it natively (`--output-format json --json-schema <file>`, or just
 `--json-schema` on its stream-json lane for a prompt above 128 KiB); opencode
 still does not expose structured output.
@@ -291,8 +291,8 @@ Bảng tra cứu cú pháp gọi 1-shot headless và quy tắc trích xuất cho
 |---|---|---|---|---|---|
 | **Codex** | `gpt-6.1-sol`<br>`gpt-5.6-luna` | `codex exec --model <m> --sandbox read-only --ephemeral --skip-git-repo-check -c model_reasoning_effort=high -c approval_policy=never --output-last-message <f.md> - < <prompt>` | Stdin + `-` | File `<f.md>` (văn bản sạch) | **BẮT BUỘC** `--skip-git-repo-check` trên Codex 0.155.0+. Thiếu `-` ở cuối sẽ bị treo prompt. |
 | **Claude** | `claude-opus-5-6`<br>`claude-sonnet-5-6` | `claude -p --model <m> --effort high --output-format json --restricted < <prompt> > out.json` | Stdin `< prompt` | JSON `.result` | **BẮT BUỘC** `-p` để tránh interactive TUI. `--restricted` tắt tools can thiệp shell/code. **`webmcp-ai`** tự map alias `opus`/`sonnet` và legacy `4.x` về `claude-opus-5-6` / `claude-sonnet-5-6` (explicit `5.5` vẫn giữ nguyên). Trên **raw `claude` CLI `2.1.332`**, alias trần `opus`/`sonnet` vẫn trỏ về `5-5` nên phải truyền tường minh `claude-opus-5-6`/`claude-sonnet-5-6`; cảnh báo stderr `[claude-code:unrecognized_model]` phía client là vô hại, backend vẫn thực thi đúng `5-6` (kiểm chứng qua JSON `.modelUsage`). Hỗ trợ thêm `fable`. |
-| **OpenCode** | `opencode/deepseek-v4.1-flash-free`<br>`opencode/glm-5.3-flash-free`<br>`opencode/muse-spark-1.3` | `opencode run --standalone --format json --agent plan --model <m> < <prompt> > out.json` | Stdin `< prompt` hoặc đối số chuỗi | Stdout text hoặc JSON | Dùng `--agent-mode plan` / `review` với model `opencode/*-free` (không dùng `--tool-policy compose-only` vì `opencode.ai/zen` từ chối payload rỗng tools). Dùng `9router/deepseek-v4.1-flash` hoặc `9router/glm-5.3-flash` nếu cần `compose-only`. |
-| **AGY** | `gemini-4-hydrogen-high`<br>`gemini-4-neon-high`<br>`claude-sonnet-5-6-medium`<br>`claude-opus-5-6-high` | `node "$AI_CLI" generate --provider agy --model <m> --prompt "..." --json` | `--prompt` hoặc stdin | JSON `response.text` | AGY `1.5.25` hỗ trợ `--effort low\|medium\|high\|xhigh\|max`. Model kèm suffix tier (`gemini-4-hydrogen-{low,medium,high,xhigh}`, `gemini-4-neon-{low,medium,high,xhigh}`, `claude-opus-5-{5,6}-high`, `claude-sonnet-5-{5,6}-medium`) chọn mức suy luận qua tên model và không nhận `--effort`. |
+| **OpenCode** | `opencode-go/muse-ember-1.1`<br>`opencode-go/deepseek-v4.1-flash`<br>`opencode/deepseek-v4.1-flash-free`<br>`opencode/glm-5.3-flash-free`<br>`opencode/muse-spark-1.3` | `opencode run --standalone --format json --agent plan --model <m> < <prompt> > out.json` | Stdin `< prompt` hoặc đối số chuỗi | Stdout text hoặc JSON | Dùng `--agent-mode plan` / `review` với model `opencode/*-free` (không dùng `--tool-policy compose-only` vì `opencode.ai/zen` từ chối payload rỗng tools). Dùng `opencode-go/*` cho gói Go hoặc `9router/*` khi fallback DO. |
+| **AGY** | `gemini-4-hydrogen-high`<br>`gemini-4-neon-high`<br>`gemini-4-carbon-high`<br>`gemini-4-argon-high`<br>`gemini-helium-high`<br>`claude-sonnet-5-6-medium`<br>`claude-opus-5-6-high` | `node "$AI_CLI" generate --provider agy --model <m> --prompt "..." --json` | `--prompt` hoặc stdin | JSON `response.text` | AGY `1.6.4` hỗ trợ `--effort low\|medium\|high\|xhigh\|max`. Model kèm suffix tier (`gemini-4-{hydrogen,neon,carbon,argon}-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`, `claude-opus-5-{5,6}-high`, `claude-sonnet-5-{5,6}-medium`) chọn mức suy luận qua tên model và không nhận `--effort`. |
 | **WebMCP AI** | Mọi model trên | `node "$AI_CLI" generate --provider <p> --model <m> --prompt-file <f> --json` | `--prompt-file` | JSON `response.text` | Wrapper thống nhất tự động cô lập workspace, chuẩn hóa `error.code` (không sync credentials — installer không login/copy auth). |
 
 ### 2. Mẫu Lệnh Headless 1-Shot Chi Tiết
@@ -379,7 +379,7 @@ webmcp-ai providers install --apply [--execute] [--receipt <path>] --json
 webmcp-ai providers install --host orbit --plan --json
 ```
 
-- **Version pins**: pinned to active runtime measurements (Claude `2.1.332`, OpenCode `2.0.18`, Codex `0.157.1`, AGY `1.5.25`). Missing pins fail with `PROVIDER_PIN_MISSING`.
+- **Version pins**: pinned to active runtime measurements (Claude `2.1.332`, OpenCode `2.6.7`, Codex `0.160.0`, AGY `1.6.4`). Missing pins fail with `PROVIDER_PIN_MISSING`.
 - **ORBIT host**: host-scoped plan and read-only inspection only (`authorized: false`). Apply requires explicit owner authorization per host and throws `HOST_SCOPE_NOT_AUTHORIZED` (M3 not authorized).
 - **Separation of concerns**: 5 separate layers (binary, model, auth, canary, skill). Installer never performs login, credential extraction, or auth copy. Receipts record package, version, and action; `auth` (`not-assessed`) and `canary` (`not-run`) remain strictly separated from installation receipts.
 

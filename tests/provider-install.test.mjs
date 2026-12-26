@@ -58,7 +58,7 @@ process.exit(0);
   writeExecutable(fakeOpencode, `#!/usr/bin/env node
 import { appendFileSync } from 'node:fs';
 if (process.argv.includes('--version')) {
-  process.stdout.write('opencode v2.0.18\\n');
+  process.stdout.write('opencode v2.6.7\\n');
   process.exit(0);
 }
 appendFileSync(${JSON.stringify(markerPath)}, JSON.stringify(process.argv.slice(2)) + '\\n');
@@ -79,9 +79,9 @@ process.exit(0);
 
   const byId = Object.fromEntries(plan.providers.map((p) => [p.id, p]));
   assert.equal(byId.claude.version, '2.1.332');
-  assert.equal(byId.opencode.version, '2.0.18');
-  assert.equal(byId.codex.version, '0.157.1');
-  assert.equal(byId.agy.version, '1.5.25');
+  assert.equal(byId.opencode.version, '2.6.7');
+  assert.equal(byId.codex.version, '0.160.0');
+  assert.equal(byId.agy.version, '1.6.4');
 
   assert.equal(existsSync(markerPath), false, 'plan must never spawn update commands');
 });
@@ -293,7 +293,7 @@ test('7. readBackProviderInstall local: v2 ready when sqlite valid, missing when
   const fakeOpencode = join(tmp, 'fake-opencode.mjs');
   writeExecutable(fakeOpencode, `#!/usr/bin/env node
 if (process.argv.includes('--version')) {
-  process.stdout.write('opencode v2.0.18\\n');
+  process.stdout.write('opencode v2.6.7\\n');
   process.exit(0);
 }
 process.exit(0);

@@ -78,7 +78,7 @@ test('a drifted installed agy --help fails closed before spawn (live spawn lane)
 import { appendFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 if (args.includes('--help')) { process.stdout.write('--sandbox --mode --print-timeout\\n'); process.exit(0); }
-if (args.includes('--version')) { process.stdout.write('agy 1.5.25\\n'); process.exit(0); }
+if (args.includes('--version')) { process.stdout.write('agy 1.6.4\\n'); process.exit(0); }
 appendFileSync(${JSON.stringify(marker)}, 'invoked\\n');
 process.stdout.write('should-not-run');
 `);
@@ -104,7 +104,7 @@ test('full-access agy generate does not probe --help (full passthrough unaffecte
 import { appendFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 if (args.includes('--help')) { appendFileSync(${JSON.stringify(helpMarker)}, 'help\\n'); process.exit(1); }
-if (args.includes('--version')) { process.stdout.write('agy 1.5.25\\n'); process.exit(0); }
+if (args.includes('--version')) { process.stdout.write('agy 1.6.4\\n'); process.exit(0); }
 process.stdout.write('reply:agy:full-ok');
 `);
   const ws = mkdtempSync(join(tmpdir(), 'agy-guard-full-ws-'));

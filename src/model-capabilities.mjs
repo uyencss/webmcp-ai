@@ -57,6 +57,17 @@ const GEMINI_4_TIER_OVERRIDES = Object.fromEntries(
   ),
 );
 
+const GEMINI_HELIUM_TIER_OVERRIDES = Object.fromEntries(
+  ['low', 'medium', 'high', 'xhigh'].map((tier) => [
+    `agy:gemini-helium-${tier}`,
+    {
+      supportsEffort: false,
+      effortValues: [],
+      note: 'AGY rejects --effort when the model name already encodes the tier',
+    },
+  ]),
+);
+
 const MODEL_OVERRIDES = Object.freeze({
   'agy:claude-opus-4-6-thinking': {
     supportsEffort: false,
@@ -65,6 +76,7 @@ const MODEL_OVERRIDES = Object.freeze({
   },
   'agy:claude-sonnet-4-6': { supportsEffort: false, effortValues: [] },
   ...GEMINI_4_TIER_OVERRIDES,
+  ...GEMINI_HELIUM_TIER_OVERRIDES,
   'claude:claude-opus-5-5': {
     supportsEffort: true,
     effortValues: ['low', 'medium', 'high', 'xhigh', 'max'],
@@ -214,6 +226,12 @@ const MODEL_OVERRIDES = Object.freeze({
     supportsEffort: false,
     effortValues: [],
   },
+  'opencode:opencode-go/muse-ember-1.1': {
+    supportsEffort: true,
+    effortValues: ['low', 'medium', 'high', 'xhigh'],
+    defaultEffort: 'high',
+    note: 'OpenCode Go Muse Ember 1.1',
+  },
   'opencode:opencode-go/muse-spark-1.3-contributor': {
     supportsEffort: true,
     effortValues: ['low', 'medium', 'high', 'xhigh'],
@@ -254,21 +272,6 @@ const MODEL_OVERRIDES = Object.freeze({
     effortValues: ['low', 'medium', 'high'],
     defaultEffort: 'high',
     note: '9Router CX GPT-5.6 Luna Max',
-  },
-  'opencode:9router/gpt-4.1': {
-    supportsEffort: false,
-    effortValues: [],
-    note: '9Router GH GPT-4.1 (1M context)',
-  },
-  'opencode:9router/gpt-4o': {
-    supportsEffort: false,
-    effortValues: [],
-    note: '9Router GH GPT-4o',
-  },
-  'opencode:9router/gpt-4o-mini': {
-    supportsEffort: false,
-    effortValues: [],
-    note: '9Router GH GPT-4o Mini',
   },
 });
 

@@ -54,7 +54,17 @@ test('describeModel surfaces provider limits and per-model effort support', () =
     assert.equal(gemini.known, true);
     assert.equal(gemini.supportsEffort, false);
     assert.deepEqual(gemini.effortValues, []);
+    const helium = describeModel('agy', `gemini-helium-${tier}`);
+    assert.equal(helium.known, true);
+    assert.equal(helium.supportsEffort, false);
+    assert.deepEqual(helium.effortValues, []);
   }
+
+  const museEmber = describeModel('opencode', 'opencode-go/muse-ember-1.1');
+  assert.equal(museEmber.known, true);
+  assert.equal(museEmber.supportsEffort, true);
+  assert.deepEqual(museEmber.effortValues, ['low', 'medium', 'high', 'xhigh']);
+  assert.equal(museEmber.defaultEffort, 'high');
 
   const historicalMuse = describeModel('opencode', 'opencode-go/muse-spark-1.3-contributor');
   assert.equal(historicalMuse.known, true);
