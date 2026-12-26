@@ -1,6 +1,8 @@
 ---
 name: webmcp-ai-cli
 description: Inspect and invoke locally installed AGY, Claude Code, Codex, and OpenCode CLIs through the provider-neutral webmcp-ai command. Use when an agent needs to check provider availability, discover models, generate text or schema-constrained output, invoke ai.generate through the webmcp-tool-v1 JSON protocol, diagnose provider failures, or coordinate bounded CLI-agent work with machine-readable progress and independent acceptance.
+disable-slash-command: true
+user-invocable: false
 ---
 
 # WebMCP AI CLI
