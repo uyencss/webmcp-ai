@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 import { runProcess } from '../src/process-runner.mjs';
@@ -107,4 +110,30 @@ test('process runner classifies Claude 2.1.332 invalid schema and AGY 1.5.25 pri
     }),
     (error) => error.code === 'PROVIDER_QUOTA_EXHAUSTED' && error.retryable === false && error.details.exitCode === 3,
   );
+});
+
+test('process runner records detached child pid and lstart via dedicated pgidsFile option without leaking env', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'webmcp-ai-pgids-'));
+  const pgidsFile = path.join(dir, 'run.pgids');
+  try {
+    const res = await runProcess(
+      process.execPath,
+      ['-e', "process.stdout.write(String(process.env.WEBMCP_CHILD_PGIDS_FILE || 'STRIPPED'))"],
+      {
+        env: { PATH: process.env.PATH, HOME: process.env.HOME },
+        pgidsFile,
+        timeoutMs: 3000,
+      },
+    );
+    assert.equal(res.stdout, 'STRIPPED');
+    const lines = fs.readFileSync(pgidsFile, 'utf8').trim().split('\n').filter(Boolean);
+    assert.equal(lines.length, 1);
+    if (process.platform !== 'win32') {
+      const [pidPart, lstartPart] = lines[0].split('\t');
+      assert.ok(Number(pidPart) > 1);
+      assert.ok(lstartPart && lstartPart.trim().length > 0, `expected lstart in line: ${lines[0]}`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

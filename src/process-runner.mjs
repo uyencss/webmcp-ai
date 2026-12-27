@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 
 import { AiCliError } from './errors.mjs';
@@ -119,6 +119,7 @@ export function runProcess(command, args, {
   stdin = null,
   cwd = process.cwd(),
   env = process.env,
+  pgidsFile = '',
   timeoutMs = 600_000,
   maxOutputBytes = DEFAULT_MAX_OUTPUT_BYTES,
   signal,
@@ -140,8 +141,16 @@ export function runProcess(command, args, {
       shell: false,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-    if (child.pid && env?.WEBMCP_CHILD_PGIDS_FILE) {
-      try { fs.appendFileSync(env.WEBMCP_CHILD_PGIDS_FILE, `${child.pid}\n`, 'utf8'); } catch {}
+    const targetPgidsFile = (typeof pgidsFile === 'string' && pgidsFile.trim())
+      || (typeof env?.WEBMCP_CHILD_PGIDS_FILE === 'string' ? env.WEBMCP_CHILD_PGIDS_FILE.trim() : '');
+    if (child.pid && targetPgidsFile) {
+      let lstart = '';
+      if (process.platform !== 'win32') {
+        try {
+          lstart = execFileSync('ps', ['-o', 'lstart=', '-p', String(child.pid)], { encoding: 'utf8', timeout: 1000 }).trim();
+        } catch {}
+      }
+      try { fs.appendFileSync(targetPgidsFile, `${child.pid}${lstart ? `\t${lstart}` : ''}\n`, 'utf8'); } catch {}
     }
 
     const finishReject = (error) => {

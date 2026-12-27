@@ -952,10 +952,12 @@ export async function generate(input) {
             signal: input.signal,
           });
         }
+        const pgidsFile = typeof env?.WEBMCP_CHILD_PGIDS_FILE === 'string' ? env.WEBMCP_CHILD_PGIDS_FILE.trim() : '';
         return runProcess(command, invocation.args, {
           stdin: invocation.stdin,
           cwd: workspace,
           env: childEnv,
+          pgidsFile,
           timeoutMs: request.timeoutMs,
           maxOutputBytes,
           signal: input.signal,
