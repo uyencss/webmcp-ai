@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 
 import { AiCliError } from './errors.mjs';
 
@@ -139,6 +140,9 @@ export function runProcess(command, args, {
       shell: false,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
+    if (child.pid && env?.WEBMCP_CHILD_PGIDS_FILE) {
+      try { fs.appendFileSync(env.WEBMCP_CHILD_PGIDS_FILE, `${child.pid}\n`, 'utf8'); } catch {}
+    }
 
     const finishReject = (error) => {
       if (settled) return;
